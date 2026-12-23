@@ -5,6 +5,8 @@ description: Merge a pull request or stack once it meets my merge rules. Use whe
 
 # Land a pull request or stack
 
+This is for repositories owned by `JamesHWade`. In anyone else's repository, show me each reply, push or merge and wait for my approval first.
+
 Merge only when both rules hold for every PR being merged:
 
 1. **CI is clean.** Every check on the latest commit has finished, and none failed.
