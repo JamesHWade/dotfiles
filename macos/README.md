@@ -7,13 +7,13 @@ The root-level configuration directories and `homebrew/Brewfile` are historical.
 Install Apple's command line tools (`xcode-select --install`), then install Homebrew using the official instructions at https://brew.sh/. Add the installer-provided `brew shellenv` line to your login profile if needed. Do not overwrite an existing profile.
 
 ```sh
-git clone --branch macos-studio-refresh https://github.com/JamesHWade/dotfiles.git ~/dotfiles
+git clone https://github.com/JamesHWade/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 brew bundle install --file=macos/Brewfile.core --no-upgrade
 brew bundle check --file=macos/Brewfile.core
 ```
 
-The branch flag selects this review profile until it is merged; after merge use the default branch. Confirm `uname -m` reports arm64 and `brew --prefix` reports /opt/homebrew before installing. The package manager may ask for macOS administrator approval. Review each request.
+Confirm `uname -m` reports arm64 and `brew --prefix` reports /opt/homebrew before installing. The package manager may ask for macOS administrator approval. Review each request. If an app was installed manually, skip that cask with `HOMEBREW_BUNDLE_CASK_SKIP=chatgpt brew bundle install --file=macos/Brewfile.core --no-upgrade` (replace chatgpt with the appropriate token). Do not force an overwrite.
 
 ## 2. R, Python and JavaScript
 
