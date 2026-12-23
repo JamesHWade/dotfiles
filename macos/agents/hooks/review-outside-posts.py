@@ -15,10 +15,10 @@ import sys
 OWNERS = {"jameshwade"}
 
 WRITES = {
-    "pr": "create comment review edit close reopen merge ready update-branch lock unlock revert",
-    "issue": "create comment edit close reopen transfer delete lock unlock pin unpin develop",
+    "pr": "create new comment review edit close reopen merge ready update-branch lock unlock revert",
+    "issue": "create new comment edit close reopen transfer delete lock unlock pin unpin develop",
     "stack": "submit push sync merge link unstack",
-    "release": "create edit delete delete-asset upload",
+    "release": "create new edit delete delete-asset upload",
     "repo": "edit delete rename archive unarchive sync deploy-key",
     "label": "create edit delete clone",
     "workflow": "run enable disable",
@@ -184,7 +184,14 @@ def check(command, cwd):
             where = workdir("cd " + moved.group(1), where)
         if where is None:
             return "git push runs in a folder that can't be determined."
+        # Drop options that take a value, so the value isn't read as the remote.
+        named = re.search(r"\s--repo[=\s]+(\S+)", args)
+        args = re.sub(
+            r"\s(?:-o|--push-option|--receive-pack|--exec|--repo)\s+\S+", " ", args
+        )
         words = [w.strip("\"'") for w in args.split() if not w.startswith("-")]
+        if named and not words:
+            words = [named.group(1).strip("\"'")]
         branch = run(["git", "branch", "--show-current"], where)
         remote = (
             words[0]

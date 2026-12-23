@@ -21,8 +21,8 @@ query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name
   commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100){pageInfo{hasNextPage} nodes{__typename
     ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}
   reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved path line comments(first:1){nodes{author{login} bodyText}}}}
-  reviews(last:50){nodes{author{login} state bodyText}}
-  comments(last:50){totalCount nodes{author{login} bodyText}}
+  reviews(last:100){totalCount nodes{author{login} state bodyText}}
+  comments(last:100){totalCount nodes{author{login} bodyText}}
 }}}'
 
 # shellcheck disable=SC2016
@@ -47,7 +47,8 @@ report='def short: gsub("\\s+";" ") | .[0:140];
     ] as $problems
   | [ ($p.reviews.nodes[] | select(.bodyText != "") | "\(.state|ascii_downcase|gsub("_";" ")) review by \(.author.login // "unknown"): \(.bodyText|full)"),
       ($p.comments.nodes[] | "comment by \(.author.login // "unknown"): \(.bodyText|full)"),
-      (if $p.comments.totalCount > 50 then "only the latest 50 comments are shown" else empty end) ] as $read
+      (if $p.comments.totalCount > 100 then "only the latest 100 comments are shown; read the rest on GitHub" else empty end),
+      (if $p.reviews.totalCount > 100 then "only the latest 100 reviews are shown; read the rest on GitHub" else empty end) ] as $read
   | {ready: ($problems|length == 0), text: ([$p.title, "  commit \($p.headRefOid)"] + ($problems|map("  - " + .))
       + (if ($read|length) > 0 then ["  Read these; GitHub cannot tell if they were addressed:"] + ($read|map("  * " + .)) else [] end) | join("\n"))}'
 

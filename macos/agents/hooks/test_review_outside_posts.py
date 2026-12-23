@@ -37,6 +37,10 @@ ASK = [
     "cd {theirs} && gh api graphql -f query='mutation{{x}}'",
     "git push https://github.com/r-lib/httr2.git main",
     "gh pr create -R r-lib/httr2 --fill --dry-run",
+    "gh pr new -R r-lib/httr2 --title x --body y",
+    "gh issue new -R r-lib/httr2 --title x",
+    "cd {theirs} && git push -o ci.skip origin HEAD",
+    "git push --repo https://github.com/r-lib/httr2.git",
     "gh -R r-lib/httr2 pr create --title x --body y",
     "gh --repo=r-lib/httr2 issue create --title x",
     "gh api graphql -f query='mutation{{x}}'",
@@ -47,6 +51,7 @@ ASK = [
 ALLOW = [
     "gh pr create --fill",
     "git push -u origin HEAD",
+    "git push -o ci.skip origin HEAD",
     "gh stack submit --auto --open",
     "gh pr view 3 -R r-lib/httr2 --comments",
     "gh issue list -R tidyverse/ellmer",
