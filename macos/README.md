@@ -51,7 +51,7 @@ If no ~/.hammerspoon/init.lua exists, copy `macos/hammerspoon/init.lua` there; o
 
 ## 3. Coding agents and Chrome
 
-The core profile installs Chrome, T3 Code, Codex CLI and Claude Code. Sign into Chrome and select which sync categories to restore, rather than importing its cache. Launch T3 Code, enable the already-installed providers under Settings → Providers, sign in on this Mac, and verify that both provider CLIs are detected. The desktop app bundles the `t3` command, so don't install a second copy. Do not start a background service or enable remote access until deliberately configured. See https://t3.codes/docs/install.
+The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Antigravity CLI (agy). The Antigravity CLI is installed through [Homebrew's cask](https://formulae.brew.sh/cask/antigravity-cli); update it via Homebrew, not a second installer. Sign into Chrome and select which sync categories to restore, rather than importing its cache. Launch T3 Code, enable the already-installed providers under Settings → Providers, sign in on this Mac, and verify that the intended provider CLIs are detected. The desktop app bundles the `t3` command, so don't install a second copy. Do not start a background service or enable remote access until deliberately configured. See https://t3.codes/docs/install.
 
 ## 4. Optional profiles
 
@@ -67,7 +67,7 @@ Choose only what you need. PostgreSQL and Redis are not started automatically by
 
 ## 5. Verify before retiring the old Mac
 
-- Check architecture with `uname -m` and `brew --prefix`, verify `rig list`, `R --version`, `Rscript --vanilla -e 'print(R.version$arch)'`, `uv python list --only-installed`, `node --version`, `quarto check`, `git --version`, `gh --version`, `codex --version` and `claude --version`. Confirm the actual selected R and Python in Positron.
+- Check architecture with `uname -m` and `brew --prefix`, verify `rig list`, `R --version`, `Rscript --vanilla -e 'print(R.version$arch)'`, `uv python list --only-installed`, `node --version`, `quarto check`, `git --version`, `gh --version`, `codex --version`, `claude --version` and `agy --version`. Confirm the actual selected R and Python in Positron.
 - Initialize Git LFS with `git lfs install` if using repositories that need it. Review changes before pushing and run a local secret scan with Gitleaks; never publish tokens or raw environment files.
 - On a representative existing Python project, restore from its lockfile and run its tests. On a representative R package, restore its dependencies and run its tests/check; render a real Quarto document. For local AI, test a small native MLX or PyTorch workload with public or synthetic inputs before downloading large models.
 - Authenticate through each provider's normal sign-in; confirm a representative repo opens, builds and tests. Preserve uncommitted files and local-only branches and worktrees.
