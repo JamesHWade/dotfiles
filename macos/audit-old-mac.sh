@@ -19,13 +19,21 @@ while IFS= read -r g; do
   n=""
   c=$(git -C "$r" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
   [ "$c" = 0 ] || n="$n changed_files=$c"
-  if [ -d "$g" ]; then
+  # HEAD is included so commits on a detached HEAD are counted.
+  head=$(git -C "$r" rev-parse -q --verify HEAD 2>/dev/null)
+  # A .git file can also be a submodule or a separate Git directory, so compare
+  # directories to spot linked worktrees, whose branches the main checkout covers.
+  gitdir=$(git -C "$r" rev-parse --absolute-git-dir)
+  common=$(cd "$r" && cd "$(git rev-parse --git-common-dir)" && pwd -P)
+  if [ "$(cd "$gitdir" && pwd -P)" = "$common" ]; then
     [ -n "$(git -C "$r" remote)" ] || n="$n NO_REMOTE"
-    c=$(git -C "$r" log --branches --not --remotes --format=%h 2>/dev/null | wc -l | tr -d ' ')
+    c=$(git -C "$r" log --format=%h ${head:+"$head"} --branches --not --remotes 2>/dev/null | wc -l | tr -d ' ')
     [ "$c" = 0 ] || n="$n unpushed_commits=$c"
     c=$(git -C "$r" stash list 2>/dev/null | wc -l | tr -d ' ')
     [ "$c" = 0 ] || n="$n stashes=$c"
   else
+    c=$(git -C "$r" log --format=%h ${head:+"$head"} --not --branches --remotes 2>/dev/null | wc -l | tr -d ' ')
+    [ -z "$head" ] || [ "$c" = 0 ] || n="$n unpushed_detached_commits=$c"
     n="${n:+$n (linked worktree)}"
   fi
   [ -z "$n" ] || echo "CHECK  $r $n"
