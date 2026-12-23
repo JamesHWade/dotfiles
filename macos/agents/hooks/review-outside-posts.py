@@ -29,7 +29,18 @@ WRITES = {
 }
 WRITES = {group: set(verbs.split()) for group, verbs in WRITES.items()}
 SLUG = r"(?:https?://)?(?:github\.com/)?([\w.-]+)/([\w.-]+)"
-GH = re.compile(r"(?<![\w./-])(?:[\w./~-]*/)?gh\s+([a-z][\w-]*)\b")
+GH = re.compile(
+    r"(?<![\w./-])(?:[\w./~-]*/)?gh((?:\s+(?:-R|--repo)(?:\s+|=)?\S+)*)\s+([a-z][\w-]*)\b"
+)
+NODE_ID = re.compile(r"\b[A-Z]{1,8}_[A-Za-z0-9_-]{8,}")
+NODE_QUERY = """query($ids:[ID!]!){nodes(ids:$ids){
+... on Repository{nameWithOwner}
+... on Issue{repository{nameWithOwner}}
+... on PullRequest{repository{nameWithOwner}}
+... on IssueComment{repository{nameWithOwner}}
+... on PullRequestReview{repository{nameWithOwner}}
+... on PullRequestReviewComment{repository{nameWithOwner}}
+... on PullRequestReviewThread{repository{nameWithOwner}}}}"""
 PUSH = re.compile(
     r"(?<![\w./-])(?:(?:[\w./~-]*/)?(?:git|g)((?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push|gp)(?![\w./=-])"
 )
@@ -52,6 +63,22 @@ def owned(slug, cwd):
     return (
         info.get("owner", {}).get("login", "").lower() in OWNERS and not info["isFork"]
     )
+
+
+def node_repos(ids, cwd):
+    """Return the repositories that GraphQL node IDs belong to, or None if unclear."""
+    fields = [part for node in ids for part in ("-f", f"ids[]={node}")]
+    reply = run(["gh", "api", "graphql", "-f", f"query={NODE_QUERY}", *fields], cwd)
+    slugs = []
+    for node in json.loads(reply or "{}").get("data", {}).get("nodes") or [None]:
+        node = node or {}
+        slug = node.get("nameWithOwner") or node.get("repository", {}).get(
+            "nameWithOwner"
+        )
+        if not slug:
+            return None
+        slugs.append(slug)
+    return slugs
 
 
 def segment(text):
@@ -100,15 +127,18 @@ def explicit_repos(args, before):
     return slugs
 
 
-def api_target(args):
+def api_target(args, cwd):
     """Return (writes, slugs) for `gh api`; slugs is None if it can't be known."""
     method = re.search(r"(?:-X|--method)[\s=]*[\"']?([A-Za-z]+)", args)
     fields = re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)", args)
     if re.search(r"(?:^|\s)[\"']?/?graphql\b", args):
-        # Mutations name objects by ID, so fall back to the current repository.
         # A query read from a file or variable could be a mutation.
         hidden = re.search(r"query=[\"']?[@$]|--input", args)
-        return bool(re.search(r"\bmutation\b", args) or hidden), []
+        if not re.search(r"\bmutation\b", args) and not hidden:
+            return False, []
+        # Mutations name objects by ID, so look up where those objects live.
+        ids = NODE_ID.findall(args)
+        return True, node_repos(ids, cwd) if ids else None
     if not (method and method.group(1).upper() != "GET") and not (
         fields and not method
     ):
@@ -124,16 +154,16 @@ def api_target(args):
 def check(command, cwd):
     """Return a reason to ask, or None."""
     for match in GH.finditer(command):
-        group, before = match.group(1), command[: match.start()]
+        flags, group, before = match.group(1), match.group(2), command[: match.start()]
         args = segment(command[match.end() :])
         if group == "api":
-            writes, slugs = api_target(args)
+            writes, slugs = api_target(args, cwd)
         else:
             verb = re.match(r"(?:\s+(?:-R|--repo)[\s=]+\S+)*\s+([\w-]+)", args)
             writes = bool(verb) and verb.group(1) in WRITES.get(group, ())
-            if re.search(r"\s(?:--help|--dry-run)\b", args):
+            if re.search(r"\s--help\b", args):
                 writes = False
-            slugs = explicit_repos(args, before) if writes else []
+            slugs = explicit_repos(args + flags, before) if writes else []
         if not writes:
             continue
         where = workdir(before, cwd)

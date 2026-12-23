@@ -27,7 +27,7 @@ GitHub doesn't track whether general PR comments and review summaries were addre
 
 - Fix failing checks at their cause. Don't skip, weaken or delete a check to make it pass.
 - In a stack, make each fix on the branch that owns the code, then rebase the branches above it. The `gh-stack` skill has the commands.
-- After pushing a fix, reply on its thread and resolve it. If you disagree with a person's comment, reply with the reason and leave the thread open for them. The PR waits until it's settled.
+- After pushing a fix, reply on its thread and resolve it. Put the thread ID directly in the `gh api graphql` command, not in a variable, so the review hook can see which repository it belongs to. If you disagree with a person's comment, reply with the reason and leave the thread open for them. The PR waits until it's settled.
 - If the repository has no CI, say so and ask before merging.
 
 ## Merging

@@ -1,6 +1,7 @@
 """Run with: python3 -m unittest discover -s macos/agents/hooks"""
 
 import importlib.util
+import json
 import os
 import subprocess
 import tempfile
@@ -35,6 +36,13 @@ ASK = [
     "cd {theirs} && gh stack submit --auto",
     "cd {theirs} && gh api graphql -f query='mutation{{x}}'",
     "git push https://github.com/r-lib/httr2.git main",
+    "gh pr create -R r-lib/httr2 --fill --dry-run",
+    "gh -R r-lib/httr2 pr create --title x --body y",
+    "gh --repo=r-lib/httr2 issue create --title x",
+    "gh api graphql -f query='mutation{{x}}'",
+    "gh api graphql -f query='mutation{{x}}' -f id=\"$ID\"",
+    "gh api graphql -f query='mutation{{x}}' -f id=PRRT_theirs12345",
+    "gh api graphql -f query='mutation{{x}}' -f a=PRRT_mine1234567 -f b=PRRT_theirs12345",
 ]
 ALLOW = [
     "gh pr create --fill",
@@ -50,6 +58,9 @@ ALLOW = [
     "cd {theirs} && git push --dry-run",
     "gh repo clone r-lib/httr2",
     "gh pr create --help",
+    "gh -R JamesHWade/deputy pr create --title x --body y",
+    "gh -R r-lib/httr2 pr view 3",
+    "gh api graphql -f query='mutation{{x}}' -f id=PRRT_mine1234567",
     "ls; echo hello",
 ]
 
@@ -84,6 +95,21 @@ class HookTest(unittest.TestCase):
         def fake(args, cwd):
             if args[0] != "gh":
                 return real(args, cwd)
+            if args[1] == "api":
+                names = [
+                    "r-lib/httr2" if "theirs" in a else "JamesHWade/deputy"
+                    for a in args
+                    if a.startswith("ids")
+                ]
+                return json.dumps(
+                    {
+                        "data": {
+                            "nodes": [
+                                {"repository": {"nameWithOwner": n}} for n in names
+                            ]
+                        }
+                    }
+                )
             slug = (
                 args[3]
                 if "/" in args[3]
