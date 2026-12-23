@@ -4,6 +4,15 @@ path=("$HOME/.local/bin" /opt/homebrew/opt/node@24/bin /opt/homebrew/bin /opt/ho
 export EDITOR=nvim
 export VISUAL=nvim
 autoload -Uz compinit && compinit
+# Enable modern fzf keybindings/completion when installed.
+if (( $+commands[fzf] )); then
+  source <(fzf --zsh)
+fi
+# Optional: keep the existing Powerlevel10k prompt only after reviewing ~/.p10k.zsh.
+if [[ -r "$HOME/.p10k.zsh" && -r /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme ]]; then
+  source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
+  source "$HOME/.p10k.zsh"
+fi
 setopt hist_ignore_dups share_history
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=10000
