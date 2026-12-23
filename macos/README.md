@@ -9,11 +9,11 @@ Follow [the root README's quick start](../README.md#quick-start-fresh-mac) for A
 ```sh
 git clone https://github.com/JamesHWade/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-brew bundle install --file=macos/Brewfile.core --no-upgrade
+brew bundle install --file=macos/Brewfile.core
 brew bundle check --file=macos/Brewfile.core
 ```
 
-Confirm `uname -m` reports arm64 and `brew --prefix` reports /opt/homebrew before installing. The package manager may ask for macOS administrator approval. Review each request. If an app was installed manually, skip that cask with `HOMEBREW_BUNDLE_CASK_SKIP=chatgpt brew bundle install --file=macos/Brewfile.core --no-upgrade` (replace chatgpt with the appropriate token). Do not force an overwrite.
+Confirm `uname -m` reports arm64 and `brew --prefix` reports /opt/homebrew before installing. The package manager may ask for macOS administrator approval. Review each request. If an app was installed manually, skip that cask with `HOMEBREW_BUNDLE_CASK_SKIP=chatgpt brew bundle install --file=macos/Brewfile.core` (replace chatgpt with the appropriate token). Do not force an overwrite.
 
 ## 2. R, Python and JavaScript
 
@@ -58,9 +58,9 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 Worktrunk is included in core. Other AI tooling is deferred; see [AI workstation notes](AI-workstation.md) if a specific use case comes up.
 
 ```sh
-brew bundle install --file=macos/Brewfile.science --no-upgrade
-brew bundle install --file=macos/Brewfile.maker --no-upgrade
-brew bundle install --file=macos/Brewfile.desktop --no-upgrade
+brew bundle install --file=macos/Brewfile.science
+brew bundle install --file=macos/Brewfile.maker
+brew bundle install --file=macos/Brewfile.desktop
 ```
 
 Choose only what you need. PostgreSQL and Redis are not started automatically by this profile; bring up services only when a project needs them. Recreate Docker environments from Compose and separately restore irreplaceable data from local backups.

@@ -55,7 +55,7 @@ On the **new Mac**, if `~/dotfiles` does not already exist:
 ```sh
 git clone https://github.com/JamesHWade/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-brew bundle install --file=macos/Brewfile.core --no-upgrade
+brew bundle install --file=macos/Brewfile.core
 brew bundle check --file=macos/Brewfile.core
 ```
 

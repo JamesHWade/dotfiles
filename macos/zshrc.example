@@ -1,6 +1,6 @@
 # Copy or selectively source this after reviewing it. No credentials.
 typeset -U path PATH
-path=("$HOME/.local/bin" /opt/homebrew/opt/node@24/bin /opt/homebrew/bin /opt/homebrew/sbin $path)
+path=("$HOME/.local/bin" /opt/homebrew/opt/node@24/bin /opt/homebrew/opt/postgresql@18/bin /opt/homebrew/bin /opt/homebrew/sbin $path)
 export EDITOR=nvim
 export VISUAL=nvim
 autoload -Uz compinit && compinit

@@ -1,4 +1,5 @@
-# Apple Silicon development baseline. Install with brew bundle --no-upgrade.
+# Apple Silicon development baseline. Install with brew bundle; this also upgrades listed packages.
+# Policy: track latest stable; pin a version only for a documented reason.
 brew "git"
 brew "gh"
 brew "git-lfs"
@@ -28,6 +29,6 @@ cask "positron"
 cask "quarto"
 cask "chatgpt"
 cask "codex"
-cask "claude-code"
+cask "claude-code@latest"
 cask "antigravity-cli"
 cask "t3-code"
