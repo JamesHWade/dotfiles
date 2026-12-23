@@ -19,8 +19,34 @@ HISTFILE="$HOME/.zsh_history"
 HISTSIZE=10000
 SAVEHIST=10000
 alias bog='brew outdated --greedy'
+alias bubo='brew update && brew outdated'
+alias bubu='brew update && brew upgrade'
+# Git shortcuts, with the same meanings as Oh My Zsh (gs is an extra).
+alias g='git'
+alias gs='git status'
+alias gst='git status'
+alias gss='git status --short'
+alias ga='git add'
+alias gaa='git add --all'
+alias gc='git commit --verbose'
+alias gcmsg='git commit --message'
+alias gd='git diff'
+alias gds='git diff --staged'
+alias gf='git fetch'
+alias gl='git pull'
+alias gp='git push'
+alias gb='git branch'
+alias gco='git checkout'
+alias gsw='git switch'
+alias gswc='git switch --create'
+alias glog='git log --oneline --decorate --graph'
+alias lg='lazygit'
+# Load per-project environment variables from approved .envrc files.
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 # Jump to visited directories with z (zi to pick interactively).
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+# Searchable Tab completion; load after compinit and fzf, before autosuggestions.
+[[ ! -r /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh ]] || source /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh
 [[ ! -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] || source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 # Local/private configuration is deliberately untracked.
 [[ ! -r "$HOME/.zshrc.local" ]] || source "$HOME/.zshrc.local"
