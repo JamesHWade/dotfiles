@@ -4,7 +4,7 @@ The root-level configuration directories and `homebrew/Brewfile` are historical.
 
 ## 1. Bootstrap
 
-Install Apple's command line tools (`xcode-select --install`), then install Homebrew using the official instructions at https://brew.sh/. Add the installer-provided `brew shellenv` line to your login profile if needed. Do not overwrite an existing profile.
+Follow [the root README's quick start](../README.md#quick-start-fresh-mac) for Apple's Command Line Tools, the current official Homebrew installer, and persistent Zsh PATH configuration. Open a new terminal, verify `uname -m` is arm64 and `brew --prefix` is /opt/homebrew, then install the baseline. Do not overwrite an existing profile.
 
 ```sh
 git clone https://github.com/JamesHWade/dotfiles.git ~/dotfiles
