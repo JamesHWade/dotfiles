@@ -41,13 +41,12 @@ The core profile installs Chrome, T3 Code, Codex CLI and Claude Code. Sign into 
 
 ## 4. Optional profiles
 
-For a staged AI development and local inference setup, see [AI workstation](AI-workstation.md).
+Worktrunk is included in core. Other AI tooling is deferred; see [AI workstation notes](AI-workstation.md) if a specific use case comes up.
 
 ```sh
 brew bundle install --file=macos/Brewfile.science --no-upgrade
 brew bundle install --file=macos/Brewfile.maker --no-upgrade
 brew bundle install --file=macos/Brewfile.desktop --no-upgrade
-brew bundle install --file=macos/Brewfile.ai --no-upgrade
 ```
 
 Choose only what you need. PostgreSQL and Redis are not started automatically by this profile; bring up services only when a project needs them. Recreate Docker environments from Compose and separately restore irreplaceable data from local backups.

@@ -1,27 +1,20 @@
 # AI development workstation
 
-The goal is to make agent work repeatable, observable, and bounded, while keeping a native local model lab available. This is an optional profile after the core shell and development stack have been qualified.
-
-```sh
-brew bundle install --file=macos/Brewfile.ai --no-upgrade
-brew bundle check --file=macos/Brewfile.ai
-```
-
-No agent hooks, daemon, GitHub integration, model inference or remote access are installed or enabled by these manifests. Set up each integration separately if needed.
+The goal is to make agent work repeatable, observable, and bounded, while keeping a native local model lab available. The only new AI-workstation package selected for initial installation is Worktrunk, included in the core manifest. Everything else below is deferred reference material, not an install list. No additional agent hooks, daemon, GitHub integration, model inference or remote access are enabled by the manifests. Set up each integration separately only if needed.
 
 ## Parallel development
 
 - T3 Code, Codex, and Claude Code remain the primary interfaces. Worktrunk (`wt`) is an optional way to inspect and manage independent Git worktrees. Start with its read-only listing and a disposable test repo; choose one tool to own creation/removal for each workflow. Don't turn on its automatic agent permission hooks or copy ignored secrets into worktrees. Check for committed and unpublished data before removing one.
 - Keep short, version-controlled repository instructions (AGENTS.md and any provider-specific pointers); explicit allowed data, setup commands, acceptance tests, external side-effect gates, and what not to do. Store portable skills in a reviewed repository without secrets. Machine-specific approvals and credentials stay local.
 - Use a Justfile or existing equivalent for predictable setup/test/lint/benchmark commands and separate ports and databases for concurrent tasks. Avoid adding a second task runner to projects that already have one. git-delta improves human review of diffs. Gitleaks from core supports local secret scanning.
-- roborev is already a useful review workflow: install it, but configure reviews only per repository, with an approved inference route and budget. Review hook commands before enabling them. Do not permit an automatic merge or deployment merely because an AI review passes. CodexBar can display selected provider limits; prefer CLI/local sources over browser-cookie import or unnecessary access.
+- If adding roborev later, configure reviews only per repository, with an approved inference route and budget. Review hook commands before enabling them. Do not permit an automatic merge or deployment merely because an AI review passes. CodexBar can display selected provider limits; prefer CLI/local sources over browser-cookie import or unnecessary access.
 - Use MCP Inspector for a test server with synthetic inputs, and Playwright on a per-project lockfile when browser-based verification matters. Pin tool versions used in evals. Do not grant public network exposure to an inspection server.
 
 ## Native local-model lab
 
 Use MLX/MLX-LM first for Apple Silicon inference and experimentation. Create a separate uv-managed project (normal CPython), add a pinned MLX-LM dependency and lock it. Check the actual compatible package versions before installing. A small public or synthetic smoke test should precede larger model downloads.
 
-Hugging Face CLI (`hf`) is included to inspect models and their cache. Capture model ID, exact revision, quantization, runtime version, prompt/task version, input/output tokens, wall time, throughput, memory pressure and quality; record whether the workload stayed entirely local. Model size alone does not determine realistic performance. For a 64 GB unified-memory machine, start with an 8–14B quantized model, then compare a 24–32B quantized model once the small run is understood. These are planning ranges, not guaranteed fit or speed.
+When local model work begins, install Hugging Face CLI (`hf`) to inspect models and their cache. Capture model ID, exact revision, quantization, runtime version, prompt/task version, input/output tokens, wall time, throughput, memory pressure and quality; record whether the workload stayed entirely local. Model size alone does not determine realistic performance. For a 64 GB unified-memory machine, start with an 8–14B quantized model, then compare a 24–32B quantized model once the small run is understood. These are planning ranges, not guaranteed fit or speed.
 
 Optional: choose Ollama for a convenient local API (disable cloud features if local-only is intended), or llama.cpp for GGUF/backend comparisons. Install whichever has an actual use case; do not bring over stale caches or install multiple equivalent servers by default. On macOS keep inference native rather than in a Docker Desktop container, which does not expose Apple GPU acceleration to the Linux guest. Use Docker for disposable CPU/service test environments, not as the native inference backend.
 
