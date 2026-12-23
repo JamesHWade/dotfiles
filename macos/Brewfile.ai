@@ -1,0 +1,7 @@
+# Optional AI developer profile. No daemon starts, provider sign-ins or model downloads.
+brew "worktrunk"
+brew "roborev"
+brew "just"
+brew "git-delta"
+brew "hf"
+cask "codexbar"
