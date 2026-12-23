@@ -27,6 +27,7 @@ query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name
 
 # shellcheck disable=SC2016
 report='def short: gsub("\\s+";" ") | .[0:140];
+  def full: gsub("\\s+";" ");
   .data.repository.pullRequest as $p
   | $p.commits.nodes[0].commit.statusCheckRollup as $ci
   | [ (if $p.state != "OPEN" then "PR is \($p.state|ascii_downcase)" else empty end),
@@ -44,8 +45,8 @@ report='def short: gsub("\\s+";" ") | .[0:140];
          | "open thread: \(.path):\(.line // "outdated") \(.comments.nodes[0].author.login // "unknown"): \(.comments.nodes[0].bodyText // "" | short)"),
       (if $p.reviewThreads.pageInfo.hasNextPage then "over 100 review threads; check the rest by hand" else empty end)
     ] as $problems
-  | [ ($p.reviews.nodes[] | select(.bodyText != "" and .state != "APPROVED") | "review by \(.author.login // "unknown"): \(.bodyText|short)"),
-      ($p.comments.nodes[] | "comment by \(.author.login // "unknown"): \(.bodyText|short)"),
+  | [ ($p.reviews.nodes[] | select(.bodyText != "") | "\(.state|ascii_downcase|gsub("_";" ")) review by \(.author.login // "unknown"): \(.bodyText|full)"),
+      ($p.comments.nodes[] | "comment by \(.author.login // "unknown"): \(.bodyText|full)"),
       (if $p.comments.totalCount > 50 then "only the latest 50 comments are shown" else empty end) ] as $read
   | {ready: ($problems|length == 0), text: ([$p.title, "  commit \($p.headRefOid)"] + ($problems|map("  - " + .))
       + (if ($read|length) > 0 then ["  Read these; GitHub cannot tell if they were addressed:"] + ($read|map("  * " + .)) else [] end) | join("\n"))}'
