@@ -34,6 +34,10 @@ Keep inference and debugging endpoints bound to loopback. MLX-LM's server is int
 - Local execution is not the same as a local inference route. A locally running agent can still send source, prompts, tool results or artifacts to a remote model. Allow only the data and providers explicitly approved for the repository. Treat prompts, model downloads and third-party hooks/config as untrusted inputs. Prefer scoped workspace permissions with explicit approval for elevated commands, external data, or destructive operations.
 - For remote work, use a deliberate authenticated private connection; keep FileVault enabled. Test access off the home network without exposing model or agent service ports. No always-on remote service is configured here.
 
+## Preserve active agent history before retiring another machine
+
+T3 Code history is not just a cache. If there are threads or handoffs worth preserving, stop the old T3 server when it is safe to do so, then make an encrypted recovery copy of the actual userdata directory (by default ~/.t3/userdata, or the configured base directory's userdata). See the [official recovery note](https://github.com/pingdotgg/t3code/blob/main/docs/user/thread-migration.md#keeping-a-recovery-copy). This is a recovery archive, not a guarantee of seamless live-session migration. Preserve short handoff notes and actual linked worktrees separately: a Git clone or bundle alone does not capture uncommitted/index/ignored files. Keep new provider sign-ins fresh and do not commit the recovery copy or credentials. Verify a representative archived transcript read-only and restore a working file before surrendering the old machine.
+
 ## Acceptance test
 
 1. Verify versions, architecture and available space.
