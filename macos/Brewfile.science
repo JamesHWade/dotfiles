@@ -1,0 +1,13 @@
+# Optional scientific/data services and tools; no automatically started services.
+brew "duckdb"
+brew "postgresql@16"
+brew "redis"
+brew "graphviz"
+brew "imagemagick"
+brew "poppler"
+brew "qpdf"
+brew "glpk"
+brew "netcdf"
+cask "docker-desktop"
+cask "rstudio"
+cask "pgadmin4"

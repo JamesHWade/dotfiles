@@ -1,0 +1,4 @@
+# Optional maker desktop profile.
+brew "arduino-cli"
+cask "blender"
+cask "bambu-studio"

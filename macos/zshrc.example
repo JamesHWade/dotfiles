@@ -1,0 +1,15 @@
+# Copy or selectively source this after reviewing it. No credentials.
+typeset -U path PATH
+path=("$HOME/.local/bin" /opt/homebrew/opt/node@24/bin /opt/homebrew/bin /opt/homebrew/sbin $path)
+export EDITOR=nvim
+export VISUAL=nvim
+autoload -Uz compinit && compinit
+setopt hist_ignore_dups share_history
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+alias bog='brew outdated --greedy'
+[[ ! -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] || source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Local/private configuration is deliberately untracked.
+[[ ! -r "$HOME/.zshrc.local" ]] || source "$HOME/.zshrc.local"
+[[ ! -r /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] || source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
