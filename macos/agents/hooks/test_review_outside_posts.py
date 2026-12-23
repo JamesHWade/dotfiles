@@ -1,0 +1,120 @@
+"""Run with: python3 -m unittest discover -s macos/agents/hooks"""
+
+import importlib.util
+import os
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+spec = importlib.util.spec_from_file_location(
+    "hook",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "review-outside-posts.py"),
+)
+hook = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hook)
+
+ASK = [
+    "gh pr create --title x --body y -R tidyverse/ellmer",
+    "gh issue create --repo=posit-dev/shinychat --title x",
+    "gh -R x/y pr view 1; gh issue comment 3 -R posit-dev/shinychat -b hi",
+    "gh pr comment https://github.com/r-lib/httr2/pull/4 --body hi",
+    "GH_REPO=r-lib/httr2 gh issue close 4",
+    'gh pr create -R "$REPO" --fill',
+    "cd {theirs} && gh pr create --fill",
+    'cd "$DIR" && gh pr create --fill',
+    "cd {theirs}\ngit push",
+    "git -C {theirs} push -u origin HEAD",
+    "cd {fork} && git push",
+    "cd {fork} && gh pr create --fill",
+    "gh api repos/r-lib/httr2/issues -f title=x",
+    "gh api -X DELETE repos/r-lib/httr2/issues/comments/1",
+    "url=$(gh pr create -R r-lib/httr2 --fill)",
+    "/opt/homebrew/bin/gh pr merge 3 -R r-lib/httr2",
+    "cd {theirs} && gp",
+    "cd {theirs} && gh stack submit --auto",
+    "cd {theirs} && gh api graphql -f query='mutation{{x}}'",
+    "git push https://github.com/r-lib/httr2.git main",
+]
+ALLOW = [
+    "gh pr create --fill",
+    "git push -u origin HEAD",
+    "gh stack submit --auto --open",
+    "gh pr view 3 -R r-lib/httr2 --comments",
+    "gh issue list -R tidyverse/ellmer",
+    "gh api repos/r-lib/httr2/issues",
+    "gh api -X GET search/issues -f q=x",
+    "gh api graphql -f query='query{{viewer{{login}}}}'",
+    "gh issue create -R JamesHWade/deputy --title x",
+    "cd {theirs} && git status && git stash push && git pull",
+    "cd {theirs} && git push --dry-run",
+    "gh repo clone r-lib/httr2",
+    "gh pr create --help",
+    "ls; echo hello",
+]
+
+
+class HookTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = os.path.realpath(self.tmp.name)
+        self.dirs = {}
+        for name, slug in (
+            ("mine", "JamesHWade/deputy"),
+            ("theirs", "r-lib/httr2"),
+            ("fork", "JamesHWade/httr2"),
+        ):
+            path = self.dirs[name] = os.path.join(root, name)
+            subprocess.run(["git", "init", "-q", path], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    path,
+                    "remote",
+                    "add",
+                    "origin",
+                    f"git@github.com:{slug}.git",
+                ],
+                check=True,
+            )
+        real = hook.run
+
+        def fake(args, cwd):
+            if args[0] != "gh":
+                return real(args, cwd)
+            slug = (
+                args[3]
+                if "/" in args[3]
+                else {
+                    "mine": "JamesHWade/deputy",
+                    "theirs": "r-lib/httr2",
+                    "fork": "JamesHWade/httr2",
+                }[os.path.basename(cwd)]
+            )
+            fork = str(slug == "JamesHWade/httr2").lower()
+            return f'{{"owner": {{"login": "{slug.split("/")[0]}"}}, "isFork": {fork}}}'
+
+        patches = (mock.patch.object(hook, "run", fake), mock.patch.dict(os.environ))
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        os.environ.pop("GH_REPO", None)
+
+    def decide(self, command):
+        return hook.check(command.format(**self.dirs), self.dirs["mine"])
+
+    def test_asks(self):
+        for command in ASK:
+            with self.subTest(command):
+                self.assertIsNotNone(self.decide(command))
+
+    def test_allows(self):
+        for command in ALLOW:
+            with self.subTest(command):
+                self.assertIsNone(self.decide(command))
+
+
+if __name__ == "__main__":
+    unittest.main()

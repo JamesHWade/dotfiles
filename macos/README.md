@@ -69,6 +69,8 @@ printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
 
 If an instructions file already exists, compare and merge it instead of replacing it.
 
+`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-hooks.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+
 ## 4. Optional profiles
 
 Worktrunk is included in core. Other AI tooling is deferred; see [AI workstation notes](AI-workstation.md) if a specific use case comes up.
