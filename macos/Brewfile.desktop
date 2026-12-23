@@ -1,7 +1,6 @@
 # Optional personal desktop profile; sign into apps separately.
 cask "obsidian"
 cask "raycast"
-cask "hammerspoon"
 cask "visual-studio-code"
 cask "zed"
 cask "claude"

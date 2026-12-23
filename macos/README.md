@@ -35,6 +35,20 @@ Version policy (verified December 23, 2026):
 
 Review `zshrc.example`. On a genuinely fresh account, it can be copied to ~/.zshrc; if one already exists, compare and merge the desired lines instead. Do not source the old config automatically: it assumes additional plugins and tools that may no longer be installed. macOS ships with Zsh; there is no need to install it separately. The core profile installs Powerlevel10k; the template loads the theme and a reviewed ~/.p10k.zsh if it exists. Run `p10k configure` to create a new prompt. Keep secrets and machine-specific settings in ~/.zshrc.local or an appropriate credential store, never the public repo.
 
+### Keyboard remapping
+
+Hammerspoon is in the core profile only for the ControlEscape mapping (tap Control for Escape; hold it for normal Control use). Do not import the historical app launcher bindings or the old Espanso configuration.
+
+On a genuinely fresh Mac, review and install the [ControlEscape Spoon](https://github.com/jasonrudolph/ControlEscape.spoon) at the known version:
+
+```sh
+mkdir -p ~/.hammerspoon/Spoons
+git clone https://github.com/jasonrudolph/ControlEscape.spoon.git ~/.hammerspoon/Spoons/ControlEscape.spoon
+git -C ~/.hammerspoon/Spoons/ControlEscape.spoon checkout --detach cc5749931afe61c299ac8371230ec77a870b775a
+```
+
+If no ~/.hammerspoon/init.lua exists, copy `macos/hammerspoon/init.lua` there; otherwise compare and merge only the remap. Launch Hammerspoon, grant the required macOS Accessibility permission deliberately, then reload its config. Verify Control tapped alone sends Escape and Control held during another key press retains its usual behavior. For separate Caps Lock remapping, review Keyboard → Keyboard Shortcuts → Modifier Keys for each keyboard and set the desired mapping manually; don't automatically restore old device IDs.
+
 ## 3. Coding agents and Chrome
 
 The core profile installs Chrome, T3 Code, Codex CLI and Claude Code. Sign into Chrome and select which sync categories to restore, rather than importing its cache. Launch T3 Code, enable the already-installed providers under Settings → Providers, sign in on this Mac, and verify that both provider CLIs are detected. The desktop app bundles the `t3` command, so don't install a second copy. Do not start a background service or enable remote access until deliberately configured. See https://t3.codes/docs/install.
