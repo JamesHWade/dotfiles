@@ -19,6 +19,8 @@ HISTFILE="$HOME/.zsh_history"
 HISTSIZE=10000
 SAVEHIST=10000
 alias bog='brew outdated --greedy'
+# Jump to visited directories with z (zi to pick interactively).
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 [[ ! -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] || source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 # Local/private configuration is deliberately untracked.
 [[ ! -r "$HOME/.zshrc.local" ]] || source "$HOME/.zshrc.local"

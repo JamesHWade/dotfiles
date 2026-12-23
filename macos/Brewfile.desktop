@@ -1,7 +1,7 @@
 # Optional personal desktop profile; sign into apps separately.
 cask "obsidian"
 cask "raycast"
-cask "visual-studio-code"
+cask "stats"
 cask "zed"
 cask "claude"
 cask "google-gemini"
