@@ -8,10 +8,11 @@ autoload -Uz compinit && compinit
 if (( $+commands[fzf] )); then
   source <(fzf --zsh)
 fi
-# Optional: keep the existing Powerlevel10k prompt only after reviewing ~/.p10k.zsh.
-if [[ -r "$HOME/.p10k.zsh" && -r /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme ]]; then
+# Load the prompt theme independently of a saved configuration so p10k configure
+# works on a fresh Mac. A reviewed old config can be copied separately.
+if [[ -r /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme ]]; then
   source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
-  source "$HOME/.p10k.zsh"
+  [[ ! -r "$HOME/.p10k.zsh" ]] || source "$HOME/.p10k.zsh"
 fi
 setopt hist_ignore_dups share_history
 HISTFILE="$HOME/.zsh_history"

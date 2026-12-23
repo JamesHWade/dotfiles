@@ -7,27 +7,33 @@ The root-level configuration directories and `homebrew/Brewfile` are historical.
 Install Apple's command line tools (`xcode-select --install`), then install Homebrew using the official instructions at https://brew.sh/. Add the installer-provided `brew shellenv` line to your login profile if needed. Do not overwrite an existing profile.
 
 ```sh
-git clone https://github.com/JamesHWade/dotfiles.git ~/dotfiles
+git clone --branch macos-studio-refresh https://github.com/JamesHWade/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 brew bundle install --file=macos/Brewfile.core --no-upgrade
 brew bundle check --file=macos/Brewfile.core
 ```
 
-If reviewing the refreshed profile on a branch, clone it directly with `git clone --branch macos-studio-refresh https://github.com/JamesHWade/dotfiles.git ~/dotfiles` before running the bundle. The package manager may ask for macOS administrator approval. Review each request.
+The branch flag selects this review profile until it is merged; after merge use the default branch. Confirm `uname -m` reports arm64 and `brew --prefix` reports /opt/homebrew before installing. The package manager may ask for macOS administrator approval. Review each request.
 
 ## 2. R, Python and JavaScript
 
 Use rig rather than duplicate Homebrew and framework R installations. Choose the actual R version required by your projects; the examples below match the development and compatibility targets of this profile.
 
 ```sh
-rig add 4.6.1
-rig default 4.6.1
-uv python install 3.12
+rig add 4.6.2
+rig default 4.6.2
+uv python install 3.15 3.14 3.12
+uv python list --only-installed
 ```
 
-Install R 4.4 separately via rig only if an older project requires it. Use project-native lockfiles (renv, uv, npm) to restore environments. Avoid restoring global virtual environments or copying a library wholesale. Node 24 is installed as a versioned formula; the example shell config adds its bin directory to PATH. Use the lockfile and runtime specified by each project.
+Version policy (verified December 23, 2026):
 
-Review `zshrc.example`. On a genuinely fresh account, it can be copied to ~/.zshrc; if one already exists, compare and merge the desired lines instead. Do not source the old config automatically: it assumes additional plugins and tools that may no longer be installed. macOS ships with Zsh; there is no need to install it separately. The core profile installs Powerlevel10k, and the template uses it if a reviewed ~/.p10k.zsh exists. Run `p10k configure` after sourcing the theme to create a fresh prompt if desired. Keep secrets and machine-specific settings in ~/.zshrc.local or an appropriate credential store, never the public repo.
+- R 4.6.2 is the current stable release. For CRAN package work, add `rig add oldrel` and optionally `rig add devel` for isolated checks; add R 4.4 only for an older project that needs it. Keep the release as default. Use the [CRAN macOS toolchain](https://mac.r-project.org/bin/macosx/tools/) (GNU Fortran 14.2 for R 4.6, if compiling packages with Fortran); do not assume Homebrew's latest gcc is compatible.
+- Python 3.15.3 is the current stable release. Use Python 3.15 (normal GIL build) for new projects that pass the dependency and test gate; 3.14 for projects not yet ready (TensorFlow 2.22.1, for example, publishes 3.14 arm64 wheels but no 3.15 wheel). The current torch, MLX, SciPy, and RDKit releases publish 3.15 arm64 wheels; a wheel is not a verified install or runtime test. Use Python 3.12, or install 3.13 on demand, for existing projects according to their lockfiles. Start a new project explicitly with `uv init --python 3.15`; avoid globally repinning existing projects or modifying macOS's Python.
+- Node 24 remains an LTS release, and Node 26 is also LTS. Keep Node 24 for the initial setup and choose Node 26 per project after compatibility checks. The example shell config adds Node 24's bin directory to PATH.
+- For R/Python integration, avoid globally forcing RETICULATE_PYTHON; choose environment per project using [reticulate's documented selection](https://rstudio.github.io/reticulate/articles/versions.html). Use project-native lockfiles (`renv::restore()`, `uv sync --locked`, `npm ci` where appropriate), preserve any existing engine/version pins, and avoid restoring global virtual environments or copying a package library wholesale. Use `rig run` for a different R version instead of changing the global default each time. Install Python CLI tools in isolated environments with `uv tool install` rather than global pip.
+
+Review `zshrc.example`. On a genuinely fresh account, it can be copied to ~/.zshrc; if one already exists, compare and merge the desired lines instead. Do not source the old config automatically: it assumes additional plugins and tools that may no longer be installed. macOS ships with Zsh; there is no need to install it separately. The core profile installs Powerlevel10k; the template loads the theme and a reviewed ~/.p10k.zsh if it exists. Run `p10k configure` to create a new prompt. Keep secrets and machine-specific settings in ~/.zshrc.local or an appropriate credential store, never the public repo.
 
 ## 3. Coding agents and Chrome
 
@@ -45,9 +51,11 @@ Choose only what you need. PostgreSQL and Redis are not started automatically by
 
 ## 5. Verify before retiring the old Mac
 
-- Run `git --version`, `gh --version`, `R --version`, `uv --version`, `node --version`, `quarto --version`, `codex --version` and `claude --version`.
+- Check architecture with `uname -m` and `brew --prefix`, verify `rig list`, `R --version`, `Rscript --vanilla -e 'print(R.version$arch)'`, `uv python list --only-installed`, `node --version`, `quarto check`, `git --version`, `gh --version`, `codex --version` and `claude --version`. Confirm the actual selected R and Python in Positron.
+- Initialize Git LFS with `git lfs install` if using repositories that need it. Review changes before pushing and run a local secret scan with Gitleaks; never publish tokens or raw environment files.
+- On a representative existing Python project, restore from its lockfile and run its tests. On a representative R package, restore its dependencies and run its tests/check; render a real Quarto document. For local AI, test a small native MLX or PyTorch workload with public or synthetic inputs before downloading large models.
 - Authenticate through each provider's normal sign-in; confirm a representative repo opens, builds and tests. Preserve uncommitted files and local-only branches and worktrees.
-- Open a representative maker project and a family media project, verify backup restoration, and reconnect devices/apps as required.
+- Open a representative maker project and a family media project. Create an encrypted local backup (Time Machine or equivalent), then actually restore a sample file. Preserve untracked or ignored source/assets, local Git worktrees/branches/stashes, and database/volume data separately. Reconnect devices/apps as required. Sign in through trusted app flows or Keychain; don't copy credentials to the repo.
 - Do not erase the old machine before preserving local data and checking the replacement workflows.
 
-References: [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile), [rig](https://github.com/r-lib/rig), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker backups](https://docs.docker.com/desktop/settings-and-maintenance/backup-and-restore/).
+References: [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile), [rig](https://github.com/r-lib/rig), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker backups](https://docs.docker.com/desktop/settings-and-maintenance/backup-and-restore/), [Python releases](https://www.python.org/downloads/source/), [R releases](https://cran.r-project.org/sources.html), [Node release schedule](https://nodejs.org/en/about/previous-releases), [renv](https://rstudio.github.io/renv/articles/renv.html), [TensorFlow release files](https://pypi.org/project/tensorflow/2.22.1/#files).
