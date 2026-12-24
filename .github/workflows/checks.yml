@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck
+      - name: Python
+        run: |
+          pipx run ruff check .
+          pipx run ruff format --check .
+
+  # macOS, because its built-in Python, zsh and Ruby are what these files run on.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Hook tests
+        run: /usr/bin/python3 -m unittest discover -s macos/agents/hooks
+      - name: Config files parse
+        run: |
+          for file in macos/Brewfile.* homebrew/Brewfile; do ruby -c "$file"; done
+          zsh -n macos/zshrc.example
+          git config --file macos/gitconfig.example --list > /dev/null
+          /usr/bin/python3 -m json.tool macos/agents/claude-hooks.json > /dev/null
