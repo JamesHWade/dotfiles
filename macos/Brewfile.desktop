@@ -1,6 +1,7 @@
 # Optional personal desktop profile; sign into apps separately.
 cask "obsidian"
 cask "raycast"
+cask "handy" # Speech to text
 cask "stats"
 cask "zed"
 cask "claude"
