@@ -33,9 +33,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Hook tests
         run: /usr/bin/python3 -m unittest discover -s macos/agents/hooks
+      - name: Status line tests
+        run: /usr/bin/python3 -m unittest discover -s macos/agents/statusline
       - name: Config files parse
         run: |
           for file in macos/Brewfile.* homebrew/Brewfile; do ruby -c "$file"; done
           zsh -n macos/zshrc.example
           git config --file macos/gitconfig.example --list > /dev/null
-          /usr/bin/python3 -m json.tool macos/agents/claude-hooks.json > /dev/null
+          /usr/bin/python3 -m json.tool macos/agents/claude-settings.json > /dev/null

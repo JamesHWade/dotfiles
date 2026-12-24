@@ -69,7 +69,9 @@ printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
 
 If an instructions file already exists, compare and merge it instead of replacing it.
 
-`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-hooks.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-settings.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+
+The same settings file turns on the Claude Code status line, `macos/agents/statusline/statusline.py`. The first line shows the repository, branch, stack position and pull request. The second shows the model, context and usage limits.
 
 ## 4. Optional profiles
 
