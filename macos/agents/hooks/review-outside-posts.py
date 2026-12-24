@@ -189,7 +189,12 @@ def explicit_repos(args, before):
 
 def api_target(args, before, cwd):
     """Return (writes, slugs) for `gh api`; slugs is None if it can't be known."""
-    method = re.search(r"(?:-X|--method)[\s=]*[\"']?([A-Za-z]+)", args)
+    method = None
+    words = split(args)
+    for word, after in zip(words, words[1:] + [""]):
+        option = re.fullmatch(r"(?:-X|--method)=?([A-Za-z]*)", word)
+        if option:
+            method = (option.group(1) or after).upper()
     fields = re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)", args)
     if re.search(r"(?:^|\s)[\"']?/?graphql\b", args):
         # A query read from a file or variable could be a mutation.
@@ -199,9 +204,7 @@ def api_target(args, before, cwd):
         # Mutations name objects by ID, so look up where those objects live.
         ids = NODE_ID.findall(args)
         return True, node_repos(ids, cwd) if ids else None
-    if not (method and method.group(1).upper() != "GET") and not (
-        fields and not method
-    ):
+    if not (method and method != "GET") and not (fields and not method):
         return False, []
     path = re.search(r"\brepos/([^/\s\"']+)/([^/\s\"'?]+)", args)
     if not path or path.group(1) in ("{owner}", ":owner"):
@@ -225,6 +228,14 @@ def check(command, cwd):
             if "--help" in split(args):
                 writes = False
             slugs = explicit_repos(args + flags, before) if writes else []
+            # Most `gh repo` commands take the repository as a plain argument.
+            if writes and group == "repo" and slugs is not None:
+                for word in split(args):
+                    if "$" in word:
+                        slugs = None
+                        break
+                    if re.fullmatch(SLUG, word):
+                        slugs.append("/".join(re.fullmatch(SLUG, word).groups()))
         if not writes:
             continue
         where = workdir(before, cwd)
@@ -240,6 +251,8 @@ def check(command, cwd):
         args = expand(segment(command[match.end() :]), before)
         if {"--dry-run", "-n", "--help"} & set(split(args)):
             continue
+        if re.search(r"-c\s+[\"']?(?:remote|url|branch)\.", match.group(1) or ""):
+            return "git push overrides where it pushes to."
         where = workdir(before, cwd)
         moved = re.search(r"-C\s+(\S+)", match.group(1) or "")
         if where and moved:
