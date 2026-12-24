@@ -53,6 +53,24 @@ If no ~/.hammerspoon/init.lua exists, copy `macos/hammerspoon/init.lua` there; o
 
 The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Antigravity CLI (agy). The Antigravity CLI is installed through [Homebrew's cask](https://formulae.brew.sh/cask/antigravity-cli); update it via Homebrew, not a second installer. Sign into Chrome and select which sync categories to restore, rather than importing its cache. Launch T3 Code, enable the already-installed providers under Settings → Providers, sign in on this Mac, and verify that the intended provider CLIs are detected. The desktop app bundles the `t3` command, so don't install a second copy. Do not start a background service or enable remote access until deliberately configured. See https://t3.codes/docs/install.
 
+### Agent instructions and skills
+
+`macos/agents/AGENTS.md` holds the personal defaults shared by Claude Code and Codex, and `macos/agents/skills` holds personal skills. The links below read from this checkout, so keep it on a branch that contains these files.
+
+```sh
+gh extension install github/gh-stack
+mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex
+gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
+ln -s ~/dotfiles/macos/agents/skills/land ~/.agents/skills/land
+ln -s ~/.agents/skills/gh-stack ~/.agents/skills/land ~/.claude/skills/
+ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
+printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
+```
+
+If an instructions file already exists, compare and merge it instead of replacing it.
+
+`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-hooks.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+
 ## 4. Optional profiles
 
 Worktrunk is included in core. Other AI tooling is deferred; see [AI workstation notes](AI-workstation.md) if a specific use case comes up.

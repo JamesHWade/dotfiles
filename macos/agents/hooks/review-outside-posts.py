@@ -1,0 +1,315 @@
+"""Claude Code PreToolUse hook: ask before posting to a repository I don't own.
+
+Covers Bash commands that write to GitHub through `gh`, and `git push` to
+github.com. Reads never prompt. If the owner can't be determined, it asks.
+It is a safety net for mistakes, not a security boundary: it can't see inside
+scripts, and it doesn't cover other tools.
+"""
+
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+OWNERS = {"jameshwade"}
+
+WRITES = {
+    "pr": "create new comment review edit close reopen merge ready update-branch lock unlock revert",
+    "issue": "create new comment edit close reopen transfer delete lock unlock pin unpin develop",
+    "stack": "submit push sync merge link unstack",
+    "release": "create new edit delete delete-asset upload",
+    "repo": "edit delete rename archive unarchive sync deploy-key",
+    "label": "create edit delete clone",
+    "workflow": "run enable disable",
+    "run": "rerun cancel delete",
+    "secret": "set delete",
+    "variable": "set delete",
+    "pr-review": "comments threads review",
+}
+WRITES = {group: set(verbs.split()) for group, verbs in WRITES.items()}
+SLUG = r"(?:https?://)?(?:github\.com/)?([\w.-]+)/([\w.-]+)"
+GH = re.compile(
+    r"(?<![\w./-])(?:[\w./~-]*/)?gh((?:\s+(?:-R|--repo)(?:\s+|=)?\S+)*)\s+([a-z][\w-]*)\b"
+)
+NODE_ID = re.compile(r"\b[A-Z]{1,8}_[A-Za-z0-9_-]{8,}")
+NODE_QUERY = """query($ids:[ID!]!){nodes(ids:$ids){
+... on Repository{nameWithOwner}
+... on Issue{repository{nameWithOwner}}
+... on PullRequest{repository{nameWithOwner}}
+... on IssueComment{repository{nameWithOwner}}
+... on PullRequestReview{repository{nameWithOwner}}
+... on PullRequestReviewComment{repository{nameWithOwner}}
+... on PullRequestReviewThread{repository{nameWithOwner}}}}"""
+PUSH = re.compile(
+    r"(?<![\w./-])(?:(?:[\w./~-]*/)?(?:git|g)((?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push)(?![\w./=-])"
+    # `gp` only counts as a command, because the letters also turn up in prose.
+    r"|(?:^|[;&|(\n]|\b(?:then|do|else)\s)\s*gp(?![\w./=(-])"
+)
+ASSIGN = re.compile(
+    r"(?:^|[;&|(\n]|\bexport\s|\blocal\s)\s*([A-Za-z_]\w*)="
+    r"(\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s;&|()\"'`]*)(?=\s*(?:[;&|)\n]|$))"
+)
+# Options of `gh pr` and `gh issue` whose value could be a URL that isn't the target.
+TEXT_OPTIONS = {
+    "-b",
+    "--body",
+    "-t",
+    "--title",
+    "-c",
+    "--comment",
+    "-F",
+    "--body-file",
+    "--subject",
+}
+
+
+def run(args, cwd):
+    result = subprocess.run(
+        args, check=False, cwd=cwd, capture_output=True, text=True, timeout=8
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def owned(slug, cwd):
+    """Return True if I own the repository a post would reach."""
+    args = ["gh", "repo", "view"] + ([slug] if slug else [])
+    if slug and slug.split("/")[0].lower() not in OWNERS:
+        return False
+    info = json.loads(run(args + ["--json", "owner,isFork"], cwd) or "{}")
+    # A fork's pull requests go to its parent, so treat forks as someone else's.
+    return (
+        info.get("owner", {}).get("login", "").lower() in OWNERS and not info["isFork"]
+    )
+
+
+def node_repos(ids, cwd):
+    """Return the repositories that GraphQL node IDs belong to, or None if unclear."""
+    fields = [part for node in ids for part in ("-f", f"ids[]={node}")]
+    reply = run(["gh", "api", "graphql", "-f", f"query={NODE_QUERY}", *fields], cwd)
+    slugs = []
+    for node in json.loads(reply or "{}").get("data", {}).get("nodes") or [None]:
+        node = node or {}
+        slug = node.get("nameWithOwner") or node.get("repository", {}).get(
+            "nameWithOwner"
+        )
+        if not slug:
+            return None
+        slugs.append(slug)
+    return slugs
+
+
+def segment(text):
+    """Return text up to the first separator that isn't quoted."""
+    quote, i = "", 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            quote = "" if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c in ";|\n)" or (c == "&" and text[i - 1 : i] != ">"):
+            return text[:i]
+        i += 1
+    return text
+
+
+def expand(text, before):
+    """Fill in variables that the command itself set to one fixed value."""
+    values = {
+        name: {os.environ[name]} for name in ("HOME", "TMPDIR") if name in os.environ
+    }
+    for name, raw in ASSIGN.findall(before):
+        value = raw.strip("\"'") if raw[:1] in "\"'" else raw
+        if not raw.startswith("'"):
+            value = fill(value, values)
+        values.setdefault(name, set()).add(value)
+    # A loop, `read` or any assignment ASSIGN can't parse makes the value unknown.
+    for name in list(values):
+        total = len(re.findall(rf"(?<![\w$-]){name}\+?=", before))
+        parsed = sum(1 for found, _ in ASSIGN.findall(before) if found == name)
+        if total != parsed or re.search(rf"\b(?:for|read)\b[^;\n]*\b{name}\b", before):
+            values[name] = set()
+    return fill(text, values)
+
+
+def split(args):
+    """Split arguments as the shell would, so quoted text stays in one piece."""
+    try:
+        return shlex.split(args)
+    except ValueError:
+        return args.split()
+
+
+def fill(text, values):
+    def value(match):
+        known = values.get(match.group(1) or match.group(2), ())
+        return next(iter(known)) if len(known) == 1 else match.group(0)
+
+    return re.sub(r"(?<!\\)\$(?:\{(\w+)\}|(\w+))", value, text)
+
+
+def workdir(before, cwd):
+    """Follow the last `cd` before the command. None means it can't be known."""
+    moves = re.findall(
+        r"(?:^|[;&|(\n]|\b(?:then|do|else)\s)\s*cd\s+(\"[^\"]*\"|'[^']*'|[^\s;&|)]+)",
+        before,
+    )
+    for move in moves:
+        path = expand(move.strip("\"'"), before)
+        if "$" in path or "`" in path or path == "-":
+            return None
+        cwd = os.path.join(cwd, os.path.expanduser(path))
+    return cwd if os.path.isdir(cwd) else None
+
+
+def explicit_repos(args, before):
+    """Return repositories named in the command, or None if one is a variable."""
+    named = re.findall(r"(?:^|\s)(?:-R|--repo)(?:\s+|=)?(\S+)", args)
+    named += re.findall(r"\bGH_REPO=(\S+)", before)
+    if not named and os.environ.get("GH_REPO"):
+        named = [os.environ["GH_REPO"]]
+    words = split(args)
+    for option, word in zip([""] + words, words):
+        url = re.match(r"https://github\.com/[\w.-]+/[\w.-]+", word)
+        if url and option not in TEXT_OPTIONS:
+            named.append(url.group(0))
+    slugs = []
+    for name in named:
+        match = re.fullmatch(SLUG, name.strip("\"';&"))
+        if not match:
+            return None
+        slugs.append("/".join(match.groups()))
+    return slugs
+
+
+def api_target(args, before, cwd):
+    """Return (writes, slugs) for `gh api`; slugs is None if it can't be known."""
+    method = None
+    words = split(args)
+    for word, after in zip(words, words[1:] + [""]):
+        option = re.fullmatch(r"(?:-X|--method)=?([A-Za-z]*)", word)
+        if option:
+            method = (option.group(1) or after).upper()
+    fields = re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)", args)
+    if re.search(r"(?:^|\s)[\"']?/?graphql\b", args):
+        # A query read from a file or variable could be a mutation.
+        hidden = re.search(r"query=[\"']?[@$]|--input", args)
+        if not re.search(r"\bmutation\b", args) and not hidden:
+            return False, []
+        # Mutations name objects by ID, so look up where those objects live.
+        ids = NODE_ID.findall(args)
+        return True, node_repos(ids, cwd) if ids else None
+    if not (method and method != "GET") and not (fields and not method):
+        return False, []
+    path = re.search(r"\brepos/([^/\s\"']+)/([^/\s\"'?]+)", args)
+    if not path or path.group(1) in ("{owner}", ":owner"):
+        return True, explicit_repos("", before)
+    if "$" in path.group(0):
+        return True, None
+    return True, ["/".join(path.groups())]
+
+
+def check(command, cwd):
+    """Return a reason to ask, or None."""
+    for match in GH.finditer(command):
+        flags, group, before = match.group(1), match.group(2), command[: match.start()]
+        args = expand(segment(command[match.end() :]), before)
+        flags = expand(flags, before)
+        if group == "api":
+            writes, slugs = api_target(args, before, cwd)
+        else:
+            verb = re.match(r"(?:\s+(?:-R|--repo)[\s=]+\S+)*\s+([\w-]+)", args)
+            writes = bool(verb) and verb.group(1) in WRITES.get(group, ())
+            if "--help" in split(args):
+                writes = False
+            slugs = explicit_repos(args + flags, before) if writes else []
+            # Most `gh repo` commands take the repository as a plain argument.
+            if writes and group == "repo" and slugs is not None:
+                for word in split(args):
+                    if "$" in word:
+                        slugs = None
+                        break
+                    if re.fullmatch(SLUG, word):
+                        slugs.append("/".join(re.fullmatch(SLUG, word).groups()))
+        if not writes:
+            continue
+        where = workdir(before, cwd)
+        what = "gh " + group
+        if slugs is None or (not slugs and where is None):
+            return f"{what} posts to GitHub, but the target repository can't be determined."
+        for slug in slugs or [""]:
+            if not owned(slug, where or cwd):
+                return f"{what} posts to {slug or 'a repository'} you don't own (or a fork)."
+
+    for match in PUSH.finditer(command):
+        before = command[: match.start()]
+        args = expand(segment(command[match.end() :]), before)
+        if {"--dry-run", "-n", "--help"} & set(split(args)):
+            continue
+        if re.search(r"-c\s+[\"']?(?:remote|url|branch)\.", match.group(1) or ""):
+            return "git push overrides where it pushes to."
+        where = workdir(before, cwd)
+        moved = re.search(r"-C\s+(\S+)", match.group(1) or "")
+        if where and moved:
+            where = workdir("cd " + expand(moved.group(1), before), where)
+        if where is None:
+            return "git push runs in a folder that can't be determined."
+        # Drop options that take a value, so the value isn't read as the remote.
+        named = re.search(r"\s--repo[=\s]+(\S+)", args)
+        args = re.sub(
+            r"\s(?:-o|--push-option|--receive-pack|--exec|--repo)\s+\S+", " ", args
+        )
+        words = [w.strip("\"'") for w in args.split() if not w.startswith("-")]
+        if named and not words:
+            words = [named.group(1).strip("\"'")]
+        branch = run(["git", "branch", "--show-current"], where)
+        remote = (
+            words[0]
+            if words
+            else (
+                run(["git", "config", f"branch.{branch}.pushRemote"], where)
+                or run(["git", "config", "remote.pushDefault"], where)
+                or run(["git", "config", f"branch.{branch}.remote"], where)
+                or "origin"
+            )
+        )
+        urls = run(["git", "remote", "get-url", "--push", "--all", remote], where)
+        for url in (urls or remote).splitlines():
+            if "$" in url:
+                return "git push goes to a remote that can't be determined."
+            slug = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", url)
+            if slug and not owned("/".join(slug.groups()), where):
+                return f"git push goes to {'/'.join(slug.groups())}, which you don't own (or is a fork)."
+    return None
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+        reason = check(event["tool_input"]["command"], event.get("cwd") or os.getcwd())
+    except Exception as error:  # noqa: BLE001 - asking is safer than letting a post through.
+        reason = (
+            f"The review hook couldn't check this command ({type(error).__name__})."
+        )
+    if reason:
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "ask",
+                        "permissionDecisionReason": reason
+                        + " Check the exact title, body and diff before approving.",
+                    }
+                }
+            )
+        )
+
+
+if __name__ == "__main__":
+    main()
