@@ -214,6 +214,15 @@ def fit(segments, limit):
         segments.pop(max(i for i, (rank, _) in enumerate(segments) if rank == worst))
 
 
+def usable(columns):
+    """Return how much of the window a line can fill before it's cut off.
+
+    COLUMNS doesn't subtract the /buddy pet, which sits on the right in windows
+    at least 100 columns wide.
+    """
+    return columns - (18 if columns >= 100 else 4)
+
+
 def render(data, limit, now):
     cwd = (data.get("workspace") or {}).get("current_dir") or data.get("cwd")
     first = place(data, cwd or os.getcwd()) + pull_request(data)
@@ -224,6 +233,5 @@ def render(data, limit, now):
 
 
 if __name__ == "__main__":
-    # Claude Code cuts off lines that come within four columns of the edge.
-    columns = int(os.environ.get("COLUMNS") or 120) - 4
-    print(render(json.load(sys.stdin), columns, time.time()))
+    columns = int(os.environ.get("COLUMNS") or 120)
+    print(render(json.load(sys.stdin), usable(columns), time.time()))

@@ -95,6 +95,9 @@ class StatusLineTest(unittest.TestCase):
                 self.assertLessEqual(sl.width(line), limit)
         self.assertIn("34%", self.show(FULL, 30)[1])
 
+    def test_leaves_room_for_the_pet(self):
+        self.assertEqual([sl.usable(n) for n in (99, 100, 150)], [95, 82, 132])
+
     def test_bad_stack_file(self):
         for content in ("", "[]", '{"stacks": [1]}', '{"stacks": null}'):
             with open(os.path.join(self.repo, ".git", "gh-stack"), "w") as file:
