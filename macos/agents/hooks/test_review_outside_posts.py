@@ -53,6 +53,8 @@ ASK = [
     "S={mine}; S=$(pick); cd $S; git push",
     "S={mine}; read S; cd $S; git push",
     "D={theirs}; git -C $D push",
+    "gh pr create -R r-lib/httr2 --title 'Fix --help output' --body x",
+    "git push both HEAD",
     "gh -R r-lib/httr2 pr create --title x --body y",
     "gh --repo=r-lib/httr2 issue create --title x",
     "gh api graphql -f query='mutation{{x}}'",
@@ -112,6 +114,20 @@ class HookTest(unittest.TestCase):
                     f"git@github.com:{slug}.git",
                 ],
                 check=True,
+            )
+        for args in (
+            ["add", "both", "git@github.com:JamesHWade/deputy.git"],
+            [
+                "set-url",
+                "--add",
+                "--push",
+                "both",
+                "git@github.com:JamesHWade/deputy.git",
+            ],
+            ["set-url", "--add", "--push", "both", "git@github.com:r-lib/httr2.git"],
+        ):
+            subprocess.run(
+                ["git", "-C", self.dirs["mine"], "remote", *args], check=True
             )
         real = hook.run
 

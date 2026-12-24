@@ -137,6 +137,14 @@ def expand(text, before):
     return fill(text, values)
 
 
+def split(args):
+    """Split arguments as the shell would, so quoted text stays in one piece."""
+    try:
+        return shlex.split(args)
+    except ValueError:
+        return args.split()
+
+
 def fill(text, values):
     def value(match):
         known = values.get(match.group(1) or match.group(2), ())
@@ -165,10 +173,7 @@ def explicit_repos(args, before):
     named += re.findall(r"\bGH_REPO=(\S+)", before)
     if not named and os.environ.get("GH_REPO"):
         named = [os.environ["GH_REPO"]]
-    try:
-        words = shlex.split(args)
-    except ValueError:
-        words = args.split()
+    words = split(args)
     for option, word in zip([""] + words, words):
         url = re.match(r"https://github\.com/[\w.-]+/[\w.-]+", word)
         if url and option not in TEXT_OPTIONS:
@@ -217,7 +222,7 @@ def check(command, cwd):
         else:
             verb = re.match(r"(?:\s+(?:-R|--repo)[\s=]+\S+)*\s+([\w-]+)", args)
             writes = bool(verb) and verb.group(1) in WRITES.get(group, ())
-            if re.search(r"\s--help\b", args):
+            if "--help" in split(args):
                 writes = False
             slugs = explicit_repos(args + flags, before) if writes else []
         if not writes:
@@ -233,7 +238,7 @@ def check(command, cwd):
     for match in PUSH.finditer(command):
         before = command[: match.start()]
         args = expand(segment(command[match.end() :]), before)
-        if re.search(r"\s(?:--dry-run|-n|--help)\b", args):
+        if {"--dry-run", "-n", "--help"} & set(split(args)):
             continue
         where = workdir(before, cwd)
         moved = re.search(r"-C\s+(\S+)", match.group(1) or "")
@@ -260,12 +265,13 @@ def check(command, cwd):
                 or "origin"
             )
         )
-        url = run(["git", "remote", "get-url", "--push", remote], where) or remote
-        if "$" in url:
-            return "git push goes to a remote that can't be determined."
-        slug = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", url)
-        if slug and not owned("/".join(slug.groups()), where):
-            return f"git push goes to {'/'.join(slug.groups())}, which you don't own (or is a fork)."
+        urls = run(["git", "remote", "get-url", "--push", "--all", remote], where)
+        for url in (urls or remote).splitlines():
+            if "$" in url:
+                return "git push goes to a remote that can't be determined."
+            slug = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", url)
+            if slug and not owned("/".join(slug.groups()), where):
+                return f"git push goes to {'/'.join(slug.groups())}, which you don't own (or is a fork)."
     return None
 
 
