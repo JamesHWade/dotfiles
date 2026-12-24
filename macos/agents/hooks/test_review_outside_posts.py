@@ -41,6 +41,18 @@ ASK = [
     "gh issue new -R r-lib/httr2 --title x",
     "cd {theirs} && git push -o ci.skip origin HEAD",
     "git push --repo https://github.com/r-lib/httr2.git",
+    "gh pr comment --body hi https://github.com/r-lib/httr2/pull/4",
+    "gh pr merge --squash https://github.com/r-lib/httr2/pull/4",
+    "GH_REPO=r-lib/httr2 gh api repos/{{owner}}/{{repo}}/issues -f title=x",
+    "S={theirs}; cd $S && git push",
+    "R=r-lib/httr2; gh issue create -R $R --title x",
+    "S={mine}; S={theirs}; cd $S && git push",
+    "S=$(pick); cd $S && git push",
+    "for S in {mine} {theirs}; do cd $S; git push; done",
+    "S={mine}; for S in {theirs}; do cd $S; git push; done",
+    "S={mine}; S=$(pick); cd $S; git push",
+    "S={mine}; read S; cd $S; git push",
+    "D={theirs}; git -C $D push",
     "gh -R r-lib/httr2 pr create --title x --body y",
     "gh --repo=r-lib/httr2 issue create --title x",
     "gh api graphql -f query='mutation{{x}}'",
@@ -52,6 +64,12 @@ ALLOW = [
     "gh pr create --fill",
     "git push -u origin HEAD",
     "git push -o ci.skip origin HEAD",
+    "S={root}; cd $S/mine; git status; git push",
+    'S=\'{root}\'\nexport T="$S/mine"\ncd "${{T}}" && gh stack push',
+    'R=JamesHWade/deputy; gh issue create -R "$R" --title x',
+    "gh pr create --title x --body 'see https://github.com/r-lib/httr2/pull/4'",
+    "gh pr comment 3 --body https://github.com/r-lib/httr2/pull/4",
+    "cd {theirs}; echo 'terms such as `mo()`, `gp()` and gp are skipped'",
     "gh stack submit --auto --open",
     "gh pr view 3 -R r-lib/httr2 --comments",
     "gh issue list -R tidyverse/ellmer",
@@ -75,7 +93,7 @@ class HookTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         root = os.path.realpath(self.tmp.name)
-        self.dirs = {}
+        self.dirs = {"root": root}
         for name, slug in (
             ("mine", "JamesHWade/deputy"),
             ("theirs", "r-lib/httr2"),

@@ -9,6 +9,7 @@ scripts, and it doesn't cover other tools.
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -42,8 +43,26 @@ NODE_QUERY = """query($ids:[ID!]!){nodes(ids:$ids){
 ... on PullRequestReviewComment{repository{nameWithOwner}}
 ... on PullRequestReviewThread{repository{nameWithOwner}}}}"""
 PUSH = re.compile(
-    r"(?<![\w./-])(?:(?:[\w./~-]*/)?(?:git|g)((?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push|gp)(?![\w./=-])"
+    r"(?<![\w./-])(?:(?:[\w./~-]*/)?(?:git|g)((?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push)(?![\w./=-])"
+    # `gp` only counts as a command, because the letters also turn up in prose.
+    r"|(?:^|[;&|(\n]|\b(?:then|do|else)\s)\s*gp(?![\w./=(-])"
 )
+ASSIGN = re.compile(
+    r"(?:^|[;&|(\n]|\bexport\s|\blocal\s)\s*([A-Za-z_]\w*)="
+    r"(\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s;&|()\"'`]*)(?=\s*(?:[;&|)\n]|$))"
+)
+# Options of `gh pr` and `gh issue` whose value could be a URL that isn't the target.
+TEXT_OPTIONS = {
+    "-b",
+    "--body",
+    "-t",
+    "--title",
+    "-c",
+    "--comment",
+    "-F",
+    "--body-file",
+    "--subject",
+}
 
 
 def run(args, cwd):
@@ -99,11 +118,41 @@ def segment(text):
     return text
 
 
+def expand(text, before):
+    """Fill in variables that the command itself set to one fixed value."""
+    values = {
+        name: {os.environ[name]} for name in ("HOME", "TMPDIR") if name in os.environ
+    }
+    for name, raw in ASSIGN.findall(before):
+        value = raw.strip("\"'") if raw[:1] in "\"'" else raw
+        if not raw.startswith("'"):
+            value = fill(value, values)
+        values.setdefault(name, set()).add(value)
+    # A loop, `read` or any assignment ASSIGN can't parse makes the value unknown.
+    for name in list(values):
+        total = len(re.findall(rf"(?<![\w$-]){name}\+?=", before))
+        parsed = sum(1 for found, _ in ASSIGN.findall(before) if found == name)
+        if total != parsed or re.search(rf"\b(?:for|read)\b[^;\n]*\b{name}\b", before):
+            values[name] = set()
+    return fill(text, values)
+
+
+def fill(text, values):
+    def value(match):
+        known = values.get(match.group(1) or match.group(2), ())
+        return next(iter(known)) if len(known) == 1 else match.group(0)
+
+    return re.sub(r"(?<!\\)\$(?:\{(\w+)\}|(\w+))", value, text)
+
+
 def workdir(before, cwd):
     """Follow the last `cd` before the command. None means it can't be known."""
-    moves = re.findall(r"(?:^|[;&|(\n])\s*cd\s+(\"[^\"]*\"|'[^']*'|[^\s;&|)]+)", before)
+    moves = re.findall(
+        r"(?:^|[;&|(\n]|\b(?:then|do|else)\s)\s*cd\s+(\"[^\"]*\"|'[^']*'|[^\s;&|)]+)",
+        before,
+    )
     for move in moves:
-        path = move.strip("\"'")
+        path = expand(move.strip("\"'"), before)
         if "$" in path or "`" in path or path == "-":
             return None
         cwd = os.path.join(cwd, os.path.expanduser(path))
@@ -116,8 +165,14 @@ def explicit_repos(args, before):
     named += re.findall(r"\bGH_REPO=(\S+)", before)
     if not named and os.environ.get("GH_REPO"):
         named = [os.environ["GH_REPO"]]
-    url = re.match(r"\s*\S+\s+[\"']?(https://github\.com/[\w.-]+/[\w.-]+)", args)
-    named += [url.group(1)] if url else []
+    try:
+        words = shlex.split(args)
+    except ValueError:
+        words = args.split()
+    for option, word in zip([""] + words, words):
+        url = re.match(r"https://github\.com/[\w.-]+/[\w.-]+", word)
+        if url and option not in TEXT_OPTIONS:
+            named.append(url.group(0))
     slugs = []
     for name in named:
         match = re.fullmatch(SLUG, name.strip("\"';&"))
@@ -127,7 +182,7 @@ def explicit_repos(args, before):
     return slugs
 
 
-def api_target(args, cwd):
+def api_target(args, before, cwd):
     """Return (writes, slugs) for `gh api`; slugs is None if it can't be known."""
     method = re.search(r"(?:-X|--method)[\s=]*[\"']?([A-Za-z]+)", args)
     fields = re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)", args)
@@ -145,7 +200,7 @@ def api_target(args, cwd):
         return False, []
     path = re.search(r"\brepos/([^/\s\"']+)/([^/\s\"'?]+)", args)
     if not path or path.group(1) in ("{owner}", ":owner"):
-        return True, []
+        return True, explicit_repos("", before)
     if "$" in path.group(0):
         return True, None
     return True, ["/".join(path.groups())]
@@ -155,9 +210,10 @@ def check(command, cwd):
     """Return a reason to ask, or None."""
     for match in GH.finditer(command):
         flags, group, before = match.group(1), match.group(2), command[: match.start()]
-        args = segment(command[match.end() :])
+        args = expand(segment(command[match.end() :]), before)
+        flags = expand(flags, before)
         if group == "api":
-            writes, slugs = api_target(args, cwd)
+            writes, slugs = api_target(args, before, cwd)
         else:
             verb = re.match(r"(?:\s+(?:-R|--repo)[\s=]+\S+)*\s+([\w-]+)", args)
             writes = bool(verb) and verb.group(1) in WRITES.get(group, ())
@@ -175,13 +231,14 @@ def check(command, cwd):
                 return f"{what} posts to {slug or 'a repository'} you don't own (or a fork)."
 
     for match in PUSH.finditer(command):
-        args = segment(command[match.end() :])
+        before = command[: match.start()]
+        args = expand(segment(command[match.end() :]), before)
         if re.search(r"\s(?:--dry-run|-n|--help)\b", args):
             continue
-        where = workdir(command[: match.start()], cwd)
+        where = workdir(before, cwd)
         moved = re.search(r"-C\s+(\S+)", match.group(1) or "")
         if where and moved:
-            where = workdir("cd " + moved.group(1), where)
+            where = workdir("cd " + expand(moved.group(1), before), where)
         if where is None:
             return "git push runs in a folder that can't be determined."
         # Drop options that take a value, so the value isn't read as the remote.
