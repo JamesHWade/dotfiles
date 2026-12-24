@@ -12,5 +12,10 @@
         ]
       }
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "f=\"$HOME/dotfiles/macos/agents/statusline/statusline.py\"; [ ! -f \"$f\" ] || /usr/bin/python3 -I \"$f\"",
+    "refreshInterval": 30
   }
 }
