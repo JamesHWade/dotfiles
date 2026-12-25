@@ -85,6 +85,14 @@ brew bundle install --file=macos/Brewfile.desktop
 
 Choose only what you need. PostgreSQL and Redis are not started automatically by this profile; bring up services only when a project needs them. Recreate Docker environments from Compose and separately restore irreplaceable data from local backups.
 
+### Google Drive and photos
+
+The desktop profile installs Google Drive, which asks for an administrator password. Open it, sign in to each account, and allow the file access it asks for. Keep the default "Stream files" setting, and mark folders "Available offline" only when needed. Keep Git repositories out of Drive, because syncing can corrupt them.
+
+Apple Photos is the main photo library. In Photos → Settings → iCloud, turn on iCloud Photos and choose "Download Originals to this Mac", so Time Machine backs up full copies. iCloud alone isn't a backup, because deletions sync everywhere. Import camera and drone photos into Photos too.
+
+For a second copy in Google Photos, use its app on the iPhone. Drive for desktop stopped backing up photos in August 2026, and [folder backup on the Google Photos website](https://support.google.com/photos/answer/6193313?co=GENIE.Platform%3DDesktop) doesn't support an Apple Photos library.
+
 ## 5. Verify before retiring the old Mac
 
 - Check architecture with `uname -m` and `brew --prefix`, verify `rig list`, `R --version`, `Rscript --vanilla -e 'print(R.version$arch)'`, `uv python list --only-installed`, `node --version`, `quarto check`, `git --version`, `gh --version`, `codex --version`, `claude --version` and `agy --version`. Confirm the actual selected R and Python in Positron.
