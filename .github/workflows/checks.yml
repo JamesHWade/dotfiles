@@ -35,6 +35,8 @@ jobs:
         run: /usr/bin/python3 -m unittest discover -s macos/agents/hooks
       - name: Status line tests
         run: /usr/bin/python3 -m unittest discover -s macos/agents/statusline
+      - name: Question page tests
+        run: /usr/bin/python3 -m unittest discover -s macos/agents/skills/ask-me/scripts
       - name: Config files parse
         run: |
           for file in macos/Brewfile.* homebrew/Brewfile; do ruby -c "$file"; done
