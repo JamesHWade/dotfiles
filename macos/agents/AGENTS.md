@@ -18,9 +18,12 @@ A project's own instructions, lockfiles and version pins override this file.
 
 In repositories owned by `JamesHWade`:
 
-- Work on a branch. Push it and open pull requests without asking.
-- Split work with several parts into stacked pull requests with `gh stack`, one reviewable concern each. Use a single pull request for a single concern. Open them ready for review, so CI and reviewers start.
-- Merge only when CI is clean on the latest commit and every review comment is fixed or answered with a reason. The `land` skill checks this.
+- Work on a branch. Push and open pull requests ready for review without asking.
+- Prefer native GitHub stacks for multi-part work. Use the `gh-stack` skill, `gh stack init` and `gh stack add`. Give each layer one reviewable concern. Keep dependency chains short. Start independent work from trunk. Use one PR for a single concern.
+- Build and test locally, bottom up. Settle known issues in lower layers before publishing dependents. Run `gh stack submit --auto --open` once for the batch. It already pushes. Verify the PRs form a stack on GitHub.
+- Inspect with `gh stack view --json`. Reserve `gh stack sync` for intentional updates because it can rebase and push the whole stack. Don't rebase just because trunk advanced.
+- Each changed PR head can restart CI. Batch fixes on the branches that own them. A top-only fix needs no rebase. For a lower fix, run `gh stack rebase --upstack --no-trunk` from the lowest changed layer. Check which heads will change, test and run `gh stack push` once. Never merge each parent into its child in a loop.
+- Merge only when CI is clean on the latest commit of every PR being merged and every review comment is fixed or answered with a reason. Use the `land` skill and merge the approved stack together with `gh stack merge`.
 
 In anyone else's repository, including organizations I belong to, I review everything before it goes out, because it's posted under my name:
 
