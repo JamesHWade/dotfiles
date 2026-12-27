@@ -41,5 +41,6 @@ If you're not sure who owns the target, check with `gh repo view --json owner,pa
 
 ## Writing
 
+- Use the `clear-writing` skill when drafting or substantively editing human-facing prose. Resolve its referenced skills from the current installed versions.
 - Put the main point first, in plain words and short sentences. Keep the facts, limits and next steps the reader needs.
 - Use American spelling, and match the voice of the document you're editing.

@@ -61,14 +61,30 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 gh extension install github/gh-stack
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex ~/.gemini
 gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
-ln -s ~/dotfiles/macos/agents/skills/land ~/dotfiles/macos/agents/skills/ask-me ~/.agents/skills/
-ln -s ~/.agents/skills/gh-stack ~/.agents/skills/land ~/.agents/skills/ask-me ~/.claude/skills/
+ln -s ~/dotfiles/macos/agents/skills/{land,ask-me,package-audit,clear-writing} ~/.agents/skills/
+ln -s ~/.agents/skills/{gh-stack,land,ask-me,package-audit,clear-writing} ~/.claude/skills/
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.gemini/AGENTS.md
 printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
 ```
 
 If an instructions file already exists, compare and merge it instead of replacing it.
+
+### Personal skills and upstream updates
+
+The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review and `$clear-writing` for reader-centered drafting and editing. The audit defaults to reporting, not changing repos or installing tools. Neither skill creates a schedule.
+
+Resolve referenced skills by name from the current agent's installed skills, respecting project overrides. Do not vendor their instructions in personal skills or fetch and execute moving upstream content during a task. The upstream sources supported by these skills are [Humanizer](https://github.com/blader/humanizer), [Posit skills](https://github.com/posit-dev/skills) and [Matt Pocock skills](https://github.com/mattpocock/skills). Missing optional skills do not block the workflow.
+
+For fresh installs, use the named skills from the relevant upstream source (inspect the available skill list first). For existing installations, use the [skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) and its lock metadata rather than overwriting folders; review changes before deliberately updating selected global skills. Example, with a trusted current CLI version:
+
+```sh
+npx skills check --global --json humanizer r-package-development r-testthat codebase-design improve-codebase-architecture
+# After reviewing upstream changes, update only selected skills:
+npx skills update --global humanizer
+```
+
+Use the CLI's documented flags for the version installed. Check actual installed files and symlink targets afterward, preserve local customizations, and do not add the private global lockfile to this public repo. If the upstream skill is renamed or removed, review the replacement rather than silently installing it. This repo's own linked skills update when the checkout is updated; keep the checkout on a branch containing them.
 
 `macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-settings.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
 
