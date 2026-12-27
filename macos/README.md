@@ -61,8 +61,8 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 gh extension install github/gh-stack
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex ~/.gemini
 gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
-ln -s ~/dotfiles/macos/agents/skills/land ~/.agents/skills/land
-ln -s ~/.agents/skills/gh-stack ~/.agents/skills/land ~/.claude/skills/
+ln -s ~/dotfiles/macos/agents/skills/land ~/dotfiles/macos/agents/skills/ask-me ~/.agents/skills/
+ln -s ~/.agents/skills/gh-stack ~/.agents/skills/land ~/.agents/skills/ask-me ~/.claude/skills/
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.gemini/AGENTS.md
 printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md

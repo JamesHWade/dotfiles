@@ -14,6 +14,11 @@ A project's own instructions, lockfiles and version pins override this file.
 - Do what was asked. List other work worth doing at the end instead of starting it.
 - Other agents may be working on this machine at the same time. Leave changes you didn't make alone, and judge another agent's advice on its evidence.
 
+## Questions
+
+- This is about how to ask, not a reason to ask more. Look up facts yourself, and use a sensible default when a choice is small and easy to undo.
+- When you need my answer, use the `ask-me` skill. This includes questions that come from another skill. I should be able to answer in a few clicks, with what I need to decide in front of me.
+
 ## Pull requests and issues
 
 In repositories owned by `JamesHWade`:
