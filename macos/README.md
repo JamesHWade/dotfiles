@@ -55,15 +55,16 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 
 ### Agent instructions and skills
 
-`macos/agents/AGENTS.md` holds the personal defaults shared by Claude Code and Codex, and `macos/agents/skills` holds personal skills. The links below read from this checkout, so keep it on a branch that contains these files.
+`macos/agents/AGENTS.md` holds the personal defaults shared by Claude Code, Codex and Antigravity. Codex and [Antigravity](https://antigravity.google/docs/customization-discovery/) read skills in `~/.agents/skills`. Claude Code uses the links below. Keep this checkout on a branch that contains the shared files.
 
 ```sh
 gh extension install github/gh-stack
-mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex
+mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex ~/.gemini
 gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
 ln -s ~/dotfiles/macos/agents/skills/land ~/.agents/skills/land
 ln -s ~/.agents/skills/gh-stack ~/.agents/skills/land ~/.claude/skills/
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
+ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.gemini/AGENTS.md
 printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
 ```
 
