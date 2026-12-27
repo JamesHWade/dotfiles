@@ -69,7 +69,7 @@ scripts/ask-page.py /path/to/questions.json    # writes /path/to/questions.html
 
 Show the page where I'll see it soonest:
 
-- **T3 Code:** pass the file's path to `html_preview` to check it, then to `html_render`. Some threads refuse a path. Open the file in the browser there, instead of sending the whole page as text.
+- **T3 Code:** show it in the chat. Pass the file's path to `html_preview` to check it, then to `html_render`. Only full-access threads accept a path. In other threads, skip the preview and pass the file's contents to `html_render` as `html`, unchanged. Those threads also refuse local images, so open a page that has them in the browser.
 - **Anywhere else on this Mac:** run `open` on the file. Also give me its full path.
 - **No screen on this machine**, such as a cloud or SSH session: ask in plain text, with numbered questions and lettered options.
 
