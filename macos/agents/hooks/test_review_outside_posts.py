@@ -69,6 +69,29 @@ ASK = [
     "gh api graphql -f query='mutation{{x}}' -f id=\"$ID\"",
     "gh api graphql -f query='mutation{{x}}' -f id=PRRT_theirs12345",
     "gh api graphql -f query='mutation{{x}}' -f a=PRRT_mine1234567 -f b=PRRT_theirs12345",
+    # Other hosts, even where the owner has the same name as mine.
+    "cd {work} && git push",
+    "cd {work} && git push -u origin HEAD",
+    "cd {work} && gh pr create --fill",
+    "git push https://git.example.com/JamesHWade/deputy.git main",
+    "git push ssh://git@git.example.com:2222/team/app.git",
+    "git push git@github-work:team/app.git",
+    "git push https://user@gitlab.example.com/group/subgroup/app.git",
+    "git push https://notgithub.com/JamesHWade/deputy.git",
+    "gh pr create -R git.example.com/JamesHWade/deputy --fill",
+    "gh pr comment https://git.example.com/JamesHWade/deputy/pull/4 --body hi",
+    "GH_HOST=git.example.com gh pr create -R JamesHWade/deputy --fill",
+    "GH_HOST=git.example.com gh pr create --fill",
+    "GH_HOST=git.example.com; gh pr create --fill",
+    "export GH_HOST=git.example.com; gh pr view 1; gh pr create --fill",
+    "export A=1 GH_HOST=git.example.com && gh pr create --fill",
+    "(GH_HOST=git.example.com; gh pr create --fill)",
+    "GH_HOST=git.example.com T='a; b' gh pr create --fill",
+    "env GH_HOST=git.example.com gh pr create --fill",
+    "gh pr view 1; GH_HOST=git.example.com gh pr create --fill",
+    "export GH_REPO=r-lib/httr2; gh pr view 1; gh pr create --fill",
+    "gh api --hostname git.example.com repos/JamesHWade/deputy/issues -f title=x",
+    "gh api --hostname=git.example.com repos/JamesHWade/deputy/issues -f title=x",
 ]
 ALLOW = [
     "gh pr create --fill",
@@ -99,6 +122,19 @@ ALLOW = [
     "gh -R r-lib/httr2 pr view 3",
     "gh api graphql -f query='mutation{{x}}' -f id=PRRT_mine1234567",
     "ls; echo hello",
+    "git push https://github.com/JamesHWade/deputy.git main",
+    "git push ssh://git@ssh.github.com:443/JamesHWade/deputy.git",
+    "git push {root}/backup.git",
+    "git push file://{root}/backup.git",
+    "gh pr create -R github.com/JamesHWade/deputy --fill",
+    "gh pr create --title x --body 'see https://git.example.com/team/app/pull/4'",
+    "GH_HOST=github.com gh pr create --fill",
+    # A variable set in front of one command doesn't reach the next one.
+    "GH_HOST=git.example.com gh pr view 1; gh pr create -R JamesHWade/deputy --fill",
+    "GH_HOST=git.example.com gh pr view 1 && gh pr create --fill",
+    "GH_REPO=r-lib/httr2 gh pr view 1; gh pr create --fill",
+    "cd {work} && git push --dry-run",
+    "cd {work} && gh pr view 3",
 ]
 
 
@@ -108,10 +144,11 @@ class HookTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = os.path.realpath(self.tmp.name)
         self.dirs = {"root": root}
-        for name, slug in (
-            ("mine", "JamesHWade/deputy"),
-            ("theirs", "r-lib/httr2"),
-            ("fork", "JamesHWade/httr2"),
+        for name, host, slug in (
+            ("mine", "github.com", "JamesHWade/deputy"),
+            ("theirs", "github.com", "r-lib/httr2"),
+            ("fork", "github.com", "JamesHWade/httr2"),
+            ("work", "git.example.com", "JamesHWade/deputy"),
         ):
             path = self.dirs[name] = os.path.join(root, name)
             subprocess.run(["git", "init", "-q", path], check=True)
@@ -123,7 +160,7 @@ class HookTest(unittest.TestCase):
                     "remote",
                     "add",
                     "origin",
-                    f"git@github.com:{slug}.git",
+                    f"git@{host}:{slug}.git",
                 ],
                 check=True,
             )
@@ -168,16 +205,24 @@ class HookTest(unittest.TestCase):
                     "mine": "JamesHWade/deputy",
                     "theirs": "r-lib/httr2",
                     "fork": "JamesHWade/httr2",
+                    "work": "git.example.com/JamesHWade/deputy",
                 }[os.path.basename(cwd)]
             )
-            fork = str(slug == "JamesHWade/httr2").lower()
-            return f'{{"owner": {{"login": "{slug.split("/")[0]}"}}, "isFork": {fork}}}'
+            host, owner, name = ("github.com/" + slug).split("/")[-3:]
+            return json.dumps(
+                {
+                    "owner": {"login": owner},
+                    "isFork": f"{owner}/{name}" == "JamesHWade/httr2",
+                    "url": f"https://{host}/{owner}/{name}",
+                }
+            )
 
         patches = (mock.patch.object(hook, "run", fake), mock.patch.dict(os.environ))
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
         os.environ.pop("GH_REPO", None)
+        os.environ.pop("GH_HOST", None)
 
     def decide(self, command):
         return hook.check(command.format(**self.dirs), self.dirs["mine"])
@@ -191,6 +236,15 @@ class HookTest(unittest.TestCase):
         for command in ALLOW:
             with self.subTest(command):
                 self.assertIsNone(self.decide(command))
+
+    def test_listed_owner_on_another_host(self):
+        owners = {"github.com/jameshwade", "git.example.com/jameshwade"}
+        with mock.patch.object(hook, "OWNERS", owners):
+            self.assertIsNone(self.decide("cd {work} && git push"))
+            self.assertIsNone(self.decide("cd {work} && gh pr create --fill"))
+            self.assertIsNotNone(
+                self.decide("git push https://git.example.com/team/app.git")
+            )
 
 
 if __name__ == "__main__":
