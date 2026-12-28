@@ -1,7 +1,7 @@
 """Claude Code PreToolUse hook: ask before posting to a repository I don't own.
 
-Covers Bash commands that write to GitHub through `gh`, and `git push` to
-github.com. Reads never prompt. If the owner can't be determined, it asks.
+Covers Bash commands that write to GitHub through `gh`, and `git push` to any
+server. Reads never prompt. If the owner can't be determined, it asks.
 It is a safety net for mistakes, not a security boundary: it can't see inside
 scripts, and it doesn't cover other tools.
 """
@@ -13,7 +13,8 @@ import shlex
 import subprocess
 import sys
 
-OWNERS = {"jameshwade"}
+# Where I can post without asking, as host/owner in lowercase. Everything else asks.
+OWNERS = {"github.com/jameshwade"}
 
 WRITES = {
     "pr": "create new comment review edit close reopen merge ready update-branch lock unlock revert",
@@ -29,7 +30,8 @@ WRITES = {
     "pr-review": "comments threads review",
 }
 WRITES = {group: set(verbs.split()) for group, verbs in WRITES.items()}
-SLUG = r"(?:https?://)?(?:github\.com/)?([\w.-]+)/([\w.-]+)"
+# A repository as `gh` takes it, with an optional host.
+SLUG = r"(?:https?://)?(?:([\w.-]+)/)?([\w.-]+)/([\w.-]+)"
 GH = re.compile(
     r"(?<![\w./-])(?:[\w./~-]*/)?gh((?:\s+(?:-R|--repo)(?:\s+|=)?\S+)*)\s+([a-z][\w-]*)\b"
 )
@@ -72,16 +74,38 @@ def run(args, cwd):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def slug_of(match):
+    """Return owner/name from a SLUG match, with the host first if it has one."""
+    return "/".join(part for part in match.groups() if part)
+
+
 def owned(slug, cwd):
     """Return True if I own the repository a post would reach."""
     args = ["gh", "repo", "view"] + ([slug] if slug else [])
-    if slug and slug.split("/")[0].lower() not in OWNERS:
+    if slug:
+        # Skip the lookup when the name alone rules it out.
+        owner = slug.lower().rsplit("/", 1)[0]
+        if not any(mine == owner or mine.endswith("/" + owner) for mine in OWNERS):
+            return False
+    info = json.loads(run(args + ["--json", "owner,isFork,url"], cwd) or "{}")
+    host = re.match(r"https?://([^/]+)/", info.get("url", ""))
+    login = info.get("owner", {}).get("login", "")
+    if not host or f"{host.group(1)}/{login}".lower() not in OWNERS:
         return False
-    info = json.loads(run(args + ["--json", "owner,isFork"], cwd) or "{}")
     # A fork's pull requests go to its parent, so treat forks as someone else's.
-    return (
-        info.get("owner", {}).get("login", "").lower() in OWNERS and not info["isFork"]
-    )
+    return not info["isFork"]
+
+
+def push_slug(url):
+    """Return host/owner/name for a remote URL, or None if it's a local path."""
+    match = re.match(r"(?!file:)[\w+.-]+://(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.+)", url)
+    match = match or re.match(r"(?:[^@/:]+@)?([^/:]+):(?!//)/*(.+)", url)
+    if not match:
+        return None
+    host, path = match.group(1).lower(), match.group(2).rstrip("/")
+    # GitHub's address for SSH over the HTTPS port.
+    host = "github.com" if host == "ssh.github.com" else host
+    return f"{host}/{re.sub(r'[.]git$', '', path)}"
 
 
 def node_repos(ids, cwd):
@@ -175,16 +199,28 @@ def explicit_repos(args, before):
         named = [os.environ["GH_REPO"]]
     words = split(args)
     for option, word in zip([""] + words, words):
-        url = re.match(r"https://github\.com/[\w.-]+/[\w.-]+", word)
-        if url and option not in TEXT_OPTIONS:
-            named.append(url.group(0))
+        url = re.match(
+            r"(https?://([\w.-]+)/[\w.-]+/[\w.-]+)(/(?:pull|issues)/\d+)?", word
+        )
+        # On other hosts, only a pull request or issue URL is clearly the target.
+        target = url and (url.group(2) == "github.com" or url.group(3))
+        if target and option not in TEXT_OPTIONS:
+            named.append(url.group(1))
     slugs = []
     for name in named:
         match = re.fullmatch(SLUG, name.strip("\"';&"))
         if not match:
             return None
-        slugs.append("/".join(match.groups()))
+        slugs.append(slug_of(match))
     return slugs
+
+
+def named_host(args, before):
+    """Return the host a command names with GH_HOST or --hostname, or None."""
+    option = re.search(r"(?:^|\s)--hostname[=\s]+(\S+)", args)
+    hosts = re.findall(r"\bGH_HOST=(\S+)", before)
+    host = option.group(1) if option else hosts[-1] if hosts else ""
+    return host.strip("\"';&").lower() or None
 
 
 def api_target(args, before, cwd):
@@ -235,9 +271,16 @@ def check(command, cwd):
                         slugs = None
                         break
                     if re.fullmatch(SLUG, word):
-                        slugs.append("/".join(re.fullmatch(SLUG, word).groups()))
+                        slugs.append(slug_of(re.fullmatch(SLUG, word)))
         if not writes:
             continue
+        host = named_host(args if group == "api" else "", before)
+        if host and slugs:
+            slugs = [s if s.count("/") > 1 else f"{host}/{s}" for s in slugs]
+        elif host and host != "github.com":
+            return (
+                f"gh {group} posts to {host}, but the repository can't be determined."
+            )
         where = workdir(before, cwd)
         what = "gh " + group
         if slugs is None or (not slugs and where is None):
@@ -282,9 +325,9 @@ def check(command, cwd):
         for url in (urls or remote).splitlines():
             if "$" in url:
                 return "git push goes to a remote that can't be determined."
-            slug = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", url)
-            if slug and not owned("/".join(slug.groups()), where):
-                return f"git push goes to {'/'.join(slug.groups())}, which you don't own (or is a fork)."
+            slug = push_slug(url)
+            if slug and not owned(slug, where):
+                return f"git push goes to {slug}, which you don't own (or is a fork)."
     return None
 
 
