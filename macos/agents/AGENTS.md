@@ -15,6 +15,12 @@ A project's own instructions, lockfiles and version pins override this file.
 - Do what was asked. List other work worth doing at the end instead of starting it.
 - Other agents may be working on this machine at the same time. Leave changes you didn't make alone, and judge another agent's advice on its evidence.
 
+## macOS networking
+
+- Keep the macOS firewall on. Bind local development servers to loopback unless another device needs access.
+- If an incoming connection fails, check the current network, the server’s listening address and the app’s firewall rule. After a Wi-Fi change, a bridged VM may still use the old gateway.
+- Only change firewall rules when I ask. Limit any exception to the app that needs it and test from the intended client.
+
 ## Questions
 
 - This is about how to ask, not a reason to ask more. Look up facts yourself, and use a sensible default when a choice is small and easy to undo.
