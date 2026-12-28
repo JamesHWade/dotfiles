@@ -1,6 +1,6 @@
 ---
 name: ask-me
-description: Ask me questions I can answer in a few clicks, with the evidence next to the choices. Use whenever you're about to ask me a question or put a decision to me, including questions that come from another skill.
+description: Asks the user questions they can answer in a few clicks, with the evidence next to the choices. Use before asking the user any question or putting a decision to them, including questions that come from another skill.
 ---
 
 # Ask me

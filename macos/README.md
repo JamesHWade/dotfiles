@@ -70,11 +70,27 @@ printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
 
 If an instructions file already exists, compare and merge it instead of replacing it.
 
+Codex shows its model only skill names by default, so it can miss a skill whose name doesn't describe the task. Turn descriptions back on in `~/.codex/config.toml`, then restart Codex:
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
 ### Personal skills and upstream updates
 
 The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review, `$clear-writing` for reader-centered drafting and editing, and `$walkthrough` to agree on a new screen or user flow before building it. The audit defaults to reporting, not changing repos or installing tools. None of these skills creates a schedule.
 
 Use [`my-notes`](agents/skills/my-notes/SKILL.md) from any project. Install Obsidian from the desktop profile, open the `notes` vault at `~/notes` and [enable the Obsidian CLI](https://obsidian.md/help/cli). Check `obsidian vault=notes daily:path` against the journal layout before the first capture. “Park this in my notes” saves a short handoff. “Pick up this project from my notes” retrieves the context without changing the vault.
+
+After changing a skill's name or description, check that Codex and Claude Code still pick the right one:
+
+```sh
+macos/agents/skill-triggers/check.py          # both, three runs each
+macos/agents/skill-triggers/check.py codex    # one of them
+```
+
+It uses your Codex and Claude accounts, so CI only runs its unit tests. It checks the installed skills. When you add a skill, add at least three requests for it to `cases.json`.
 
 Resolve referenced skills by name from the current agent's installed skills, respecting project overrides. Do not vendor their instructions in personal skills or fetch and execute moving upstream content during a task. The upstream sources supported by these skills are [Humanizer](https://github.com/blader/humanizer), [Posit skills](https://github.com/posit-dev/skills) and [Matt Pocock skills](https://github.com/mattpocock/skills). Missing optional skills do not block the workflow.
 
@@ -91,6 +107,8 @@ Use the CLI's documented flags for the version installed. Check actual installed
 `macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own. To turn it on, merge `macos/agents/claude-settings.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
 
 The same settings file turns on the Claude Code status line, `macos/agents/statusline/statusline.py`. The first line shows the repository, branch, stack position and pull request. The second shows the model, context and usage limits.
+
+Its `skillOverrides` show Claude some skills by name only, and turn others off.
 
 ## 4. Optional profiles
 

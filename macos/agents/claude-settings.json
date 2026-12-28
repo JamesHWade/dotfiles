@@ -17,5 +17,15 @@
     "type": "command",
     "command": "f=\"$HOME/dotfiles/macos/agents/statusline/statusline.py\"; [ ! -f \"$f\" ] || /usr/bin/python3 -I \"$f\"",
     "refreshInterval": 30
+  },
+  "skillOverrides": {
+    "anthropic-skills:no-ai-slop": "off",
+    "no-ai-slop": "off",
+    "grilling": "name-only",
+    "domain-modeling": "name-only",
+    "prototype": "name-only",
+    "research": "name-only",
+    "codebase-design": "name-only",
+    "shiny-react": "name-only"
   }
 }

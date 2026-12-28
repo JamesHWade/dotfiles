@@ -1,6 +1,6 @@
 ---
 name: my-notes
-description: Use when I ask to “park this in my notes,” pick up a project from my notes, prepare for a meeting from Obsidian, get a writing question from my notes, or review my week in the vault. Ordinary project work and “remember this” alone do not call for vault access.
+description: Saves to and reads from the user's personal Obsidian vault. Use when asked to “park this in my notes,” pick up a project from notes, prepare for a meeting from Obsidian, get a writing question from notes, or review the week in the vault. Not for ordinary project work or “remember this” alone.
 ---
 
 # My notes
@@ -17,7 +17,7 @@ Keep a dictated fragment in my words. For a project handoff, append one short bu
 
 1. Honor an explicit destination. Otherwise run `obsidian vault=notes daily:path` and check that it matches today’s local date under `zettel/YYYY/MM-MonthName/YYYY-MM-DD.md`. Stop if it points elsewhere.
 2. List the month with `obsidian vault=notes files folder=… ext=md`. If the entry exists, read the exact path. Skip a duplicate on retry. Check for one `## Notes` heading. If the target is ambiguous, preserve the text in chat and explain what’s missing.
-3. For the daily note, run `obsidian vault=notes daily:append heading=Notes raw silent content='- …'` once. Pass the text as a single safely quoted argument. On first use Daily Notes creates the entry from its template. Use wikilinks only for verified vault targets. Leave existing notes, tasks and metadata intact.
+3. For the daily note, run `obsidian vault=notes daily:append heading=Notes raw content='- …'` once. Pass the text as a single safely quoted argument. On first use Daily Notes creates the entry from its template. Use wikilinks only for verified vault targets. Leave existing notes, tasks and metadata intact.
 4. Read back the exact path. Confirm the entry appears once under Notes, before Actions if present. Check the result before retrying an uncertain write. Return a short confirmation with a link to the entry.
 
 ## Pick up a project or prepare for a meeting
