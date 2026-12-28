@@ -11,6 +11,7 @@ A project's own instructions, lockfiles and version pins override this file.
 ## Working
 
 - Run the tests for what you changed, then the full suite once at the end. Check more for risky changes such as migrations, or bugs that are hard to reproduce.
+- Run slow checks in the background and keep working. Don't hold a turn open to wait for CI.
 - Do what was asked. List other work worth doing at the end instead of starting it.
 - Other agents may be working on this machine at the same time. Leave changes you didn't make alone, and judge another agent's advice on its evidence.
 
