@@ -13,7 +13,7 @@ Write so the intended reader understands the point, knows why it matters, and ca
 - Organize around the reader's questions, not the author's research process. Use meaningful headings, descriptive links, short paragraphs or lists when they improve navigation. Narrative is usually better than a string of labeled bullets for explanation or storytelling.
 - Use concrete nouns and verbs, familiar words and specific actors where known. Prefer direct sentence structure when it clarifies responsibility. Passive voice is useful when the actor is unknown or irrelevant, especially in methods. Define necessary specialized terms and notation at first use for this audience; do not dumb them down or replace precise distinctions with analogies.
 - Make evidence do the work. A claim about speed, accuracy, savings, risk or significance needs a source, comparator and relevant limit when available. Preserve dates, quantities, units and distinctions between observed, inferred, planned and demonstrated. Don't invent a detail to make prose vivid. Keep real tradeoffs and acknowledge uncertainty where it matters.
-- Vary sentence length in service of the thought. Split a sentence when it is doing too much; join choppy fragments when the relationship matters. Retain the writer's humor, directness and personal perspective where appropriate. Default to American spelling for James's writing unless the intended venue requires another convention.
+- Vary sentence length in service of the thought. Split a sentence when it is doing too much; join choppy fragments when the relationship matters. Retain the writer's humor, directness and personal perspective where appropriate. Default to American spelling unless the intended venue requires another convention.
 
 ## Edit
 

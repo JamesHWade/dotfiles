@@ -2,12 +2,12 @@
 
 ## Patterns from a real audit
 
-These come from an audit of [dsprrr](https://github.com/JamesHWade/dsprrr). Each linked issue has the details. Look for the same kind of evidence, not the same defects.
+These come from an audit of an R package that calls language models. Look for the same kind of evidence, not the same defects.
 
-- **Count with something the code doesn't control.** An optimizer reported two requests under a two-call cap, while a fake provider counted four. Checking the budget against the optimizer's own counter would have missed it. ([Issue 314](https://github.com/JamesHWade/dsprrr/issues/314))
-- **Compare what callers rely on, not how it's stored.** Two cache tests failed with a development dependency, although the parsed content, fingerprints and request counts all matched. A useful test compares the original with the replay and with an independently expected value, so it fails on real data loss and passes on an equivalent representation. ([Issue 332](https://github.com/JamesHWade/dsprrr/issues/332))
-- **Report a build and a type check separately.** The bundle was reproducible, but strict TypeScript failed from the same lockfile. ([Issue 331](https://github.com/JamesHWade/dsprrr/issues/331))
-- **Say exactly what a CI result covers.** A failure in a local fixture doesn't show that GitHub requires the check. A passing run on the top layer of a stack doesn't cover the layers below. Read the workflow events and rulesets. ([Issue 333](https://github.com/JamesHWade/dsprrr/issues/333))
+- **Count with something the code doesn't control.** An optimizer reported two requests under a two-call cap, while a fake provider counted four. Checking the budget against the optimizer's own counter would have missed it.
+- **Compare what callers rely on, not how it's stored.** Two cache tests failed with a development dependency, although the parsed content, fingerprints and request counts all matched. A useful test compares the original with the replay and with an independently expected value, so it fails on real data loss and passes on an equivalent representation.
+- **Report a build and a type check separately.** The bundle was reproducible, but strict TypeScript failed from the same lockfile.
+- **Say exactly what a CI result covers.** A failure in a local fixture doesn't show that GitHub requires the check. A passing run on the top layer of a stack doesn't cover the layers below. Read the workflow events and rulesets.
 
 ## Durable evidence
 
