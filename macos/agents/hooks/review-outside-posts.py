@@ -53,6 +53,7 @@ ASSIGN = re.compile(
     r"(?:^|[;&|(\n]|\bexport\s|\blocal\s)\s*([A-Za-z_]\w*)="
     r"(\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s;&|()\"'`]*)(?=\s*(?:[;&|)\n]|$))"
 )
+VALUE = r"(?:\"[^\"]*\"|'[^']*'|[^\s;&|()\"'])+"
 # Options of `gh pr` and `gh issue` whose value could be a URL that isn't the target.
 TEXT_OPTIONS = {
     "-b",
@@ -142,6 +143,23 @@ def segment(text):
     return text
 
 
+def in_effect(name, before):
+    """Return the values of a variable that the command after `before` would see."""
+    parts = [segment(before)]
+    while len(parts[-1]) < len(before):
+        before = before[len(parts[-1]) + 1 :]
+        parts.append(segment(before))
+    values = []
+    for number, part in enumerate(parts, 1):
+        for match in re.finditer(rf"\b{name}=({VALUE})", part):
+            # Set in front of another command, it reaches only that command.
+            alone = re.fullmatch(rf"\s*(?:\w+={VALUE}\s*)*", part[match.end() :])
+            exported = re.search(r"\bexport\s", part[: match.start()])
+            if alone or exported or number == len(parts):
+                values.append(match.group(1))
+    return values
+
+
 def expand(text, before):
     """Fill in variables that the command itself set to one fixed value."""
     values = {
@@ -194,7 +212,7 @@ def workdir(before, cwd):
 def explicit_repos(args, before):
     """Return repositories named in the command, or None if one is a variable."""
     named = re.findall(r"(?:^|\s)(?:-R|--repo)(?:\s+|=)?(\S+)", args)
-    named += re.findall(r"\bGH_REPO=(\S+)", before)
+    named += in_effect("GH_REPO", before)
     if not named and os.environ.get("GH_REPO"):
         named = [os.environ["GH_REPO"]]
     words = split(args)
@@ -218,7 +236,7 @@ def explicit_repos(args, before):
 def named_host(args, before):
     """Return the host a command names with GH_HOST or --hostname, or None."""
     option = re.search(r"(?:^|\s)--hostname[=\s]+(\S+)", args)
-    hosts = re.findall(r"\bGH_HOST=(\S+)", before)
+    hosts = in_effect("GH_HOST", before)
     host = option.group(1) if option else hosts[-1] if hosts else ""
     return host.strip("\"';&").lower() or None
 

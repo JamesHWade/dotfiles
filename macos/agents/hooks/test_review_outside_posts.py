@@ -82,6 +82,14 @@ ASK = [
     "gh pr comment https://git.example.com/JamesHWade/deputy/pull/4 --body hi",
     "GH_HOST=git.example.com gh pr create -R JamesHWade/deputy --fill",
     "GH_HOST=git.example.com gh pr create --fill",
+    "GH_HOST=git.example.com; gh pr create --fill",
+    "export GH_HOST=git.example.com; gh pr view 1; gh pr create --fill",
+    "export A=1 GH_HOST=git.example.com && gh pr create --fill",
+    "(GH_HOST=git.example.com; gh pr create --fill)",
+    "GH_HOST=git.example.com T='a; b' gh pr create --fill",
+    "env GH_HOST=git.example.com gh pr create --fill",
+    "gh pr view 1; GH_HOST=git.example.com gh pr create --fill",
+    "export GH_REPO=r-lib/httr2; gh pr view 1; gh pr create --fill",
     "gh api --hostname git.example.com repos/JamesHWade/deputy/issues -f title=x",
     "gh api --hostname=git.example.com repos/JamesHWade/deputy/issues -f title=x",
 ]
@@ -121,6 +129,10 @@ ALLOW = [
     "gh pr create -R github.com/JamesHWade/deputy --fill",
     "gh pr create --title x --body 'see https://git.example.com/team/app/pull/4'",
     "GH_HOST=github.com gh pr create --fill",
+    # A variable set in front of one command doesn't reach the next one.
+    "GH_HOST=git.example.com gh pr view 1; gh pr create -R JamesHWade/deputy --fill",
+    "GH_HOST=git.example.com gh pr view 1 && gh pr create --fill",
+    "GH_REPO=r-lib/httr2 gh pr view 1; gh pr create --fill",
     "cd {work} && git push --dry-run",
     "cd {work} && gh pr view 3",
 ]
