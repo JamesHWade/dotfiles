@@ -5,7 +5,7 @@ description: Merges a pull request or stack once CI is clean and every review co
 
 # Land a pull request or stack
 
-This is for repositories owned by `JamesHWade`. In anyone else's repository, show me each reply, push or merge and wait for my approval first.
+My instructions say which repositories you can post to and merge in without asking. If they don't cover this one, show me each reply, push or merge and wait for my approval first.
 
 Merge only when both rules hold for every PR being merged:
 
