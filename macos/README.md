@@ -61,8 +61,8 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 gh extension install github/gh-stack
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex ~/.gemini
 gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
-ln -s ~/dotfiles/macos/agents/skills/{land,ask-me,package-audit,clear-writing} ~/.agents/skills/
-ln -s ~/.agents/skills/{gh-stack,land,ask-me,package-audit,clear-writing} ~/.claude/skills/
+ln -s ~/dotfiles/macos/agents/skills/{land,ask-me,package-audit,clear-writing,walkthrough} ~/.agents/skills/
+ln -s ~/.agents/skills/{gh-stack,land,ask-me,package-audit,clear-writing,walkthrough} ~/.claude/skills/
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.gemini/AGENTS.md
 printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
@@ -72,7 +72,7 @@ If an instructions file already exists, compare and merge it instead of replacin
 
 ### Personal skills and upstream updates
 
-The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review and `$clear-writing` for reader-centered drafting and editing. The audit defaults to reporting, not changing repos or installing tools. Neither skill creates a schedule.
+The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review, `$clear-writing` for reader-centered drafting and editing, and `$walkthrough` to agree on a new screen or user flow before building it. The audit defaults to reporting, not changing repos or installing tools. None of these skills creates a schedule.
 
 Resolve referenced skills by name from the current agent's installed skills, respecting project overrides. Do not vendor their instructions in personal skills or fetch and execute moving upstream content during a task. The upstream sources supported by these skills are [Humanizer](https://github.com/blader/humanizer), [Posit skills](https://github.com/posit-dev/skills) and [Matt Pocock skills](https://github.com/mattpocock/skills). Missing optional skills do not block the workflow.
 
