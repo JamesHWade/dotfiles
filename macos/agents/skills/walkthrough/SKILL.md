@@ -1,6 +1,6 @@
 ---
 name: walkthrough
-description: Describe a new screen or changed user flow step by step, for my approval before building. Use when starting one, or when I ask for a walkthrough.
+description: Describes a new screen or changed user flow step by step, for the user's approval before building. Use when starting work on a new screen or a changed user flow, or when asked for a walkthrough. Not for bug fixes, refactors or small changes.
 ---
 
 # Walkthrough

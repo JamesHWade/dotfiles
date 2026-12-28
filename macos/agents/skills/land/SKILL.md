@@ -1,6 +1,6 @@
 ---
 name: land
-description: Merge a pull request or stack once it meets my merge rules. Use when asked to land or merge a PR or a stack.
+description: Merges a pull request or stack once CI is clean and every review comment is addressed. Use when asked to land, merge or ship a PR or a stack.
 ---
 
 # Land a pull request or stack
@@ -21,7 +21,7 @@ scripts/pr-ready.sh 41 42    # specific PRs
 
 It exits 0 when everything is ready, 1 when something needs work, and 2 when it couldn't check.
 
-GitHub doesn't track whether general PR comments and review summaries were addressed. The script prints them, so read them and decide. If an automated reviewer is still working on the latest commit, wait for it.
+GitHub doesn't track whether general PR comments and review summaries were addressed. The script prints them, so read them and decide. If an automated reviewer is still working on the latest commit, don't merge until it finishes.
 
 ## Getting to ready
 

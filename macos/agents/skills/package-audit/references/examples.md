@@ -1,15 +1,13 @@
-# Worked example and research
+# Examples of useful evidence
 
-## Public dsprrr audit, December 27, 2026
+## Patterns from a real audit
 
-Use this as an example of evidence quality, not instructions to repeat the audit or presume the fixes are merged. Check current issue/PR state when acting.
+These come from an audit of [dsprrr](https://github.com/JamesHWade/dsprrr). Each linked issue has the details. Look for the same kind of evidence, not the same defects.
 
-- [Issue 314](https://github.com/JamesHWade/dsprrr/issues/314): a fake provider independently counted four requests when the optimizer reported two under a two-call cap. Testing the budget against its own counter would miss the defect. [PR 338](https://github.com/JamesHWade/dsprrr/pull/338) proposes accounting for physical attempts and no-turn failures. Acceptance: the independent counter demonstrates the cap, including fallback, cache replay and failed attempt boundaries.
-- [Issue 332](https://github.com/JamesHWade/dsprrr/issues/332): two cache assertions failed on baseline 7159b505 and stack e7b3fcd5 with ellmer dev ce55a47, but the issue reports equivalent parsed content, fingerprints and request counts. The stable dependency passed. [PR 336](https://github.com/JamesHWade/dsprrr/pull/336) proposes comparing the actual original and replay plus an independently expected value. Acceptance: genuine data loss fails; equivalent representations pass without changing storage.
-- [Issue 331](https://github.com/JamesHWade/dsprrr/issues/331): the author reproduced identical shipped esbuild assets, but strict TypeScript failed from the same lockfile. [PR 347](https://github.com/JamesHWade/dsprrr/pull/347) proposes a separate type check. Acceptance: type check and production build succeed separately, and recorded behavior is correct.
-- [Issue 333](https://github.com/JamesHWade/dsprrr/issues/333) and [PR 348](https://github.com/JamesHWade/dsprrr/pull/348): reduce repeated stack CI while retaining meaningful tests at every layer. A local failure in a test fixture does not prove GitHub requires that check for merging; a top-layer workflow run cannot prove its middle-layer branch. Check actual workflow events and rulesets after adoption.
-
-At the recorded date these were open proposals. The observations are from issue/PR reports, not independently rerun here.
+- **Count with something the code doesn't control.** An optimizer reported two requests under a two-call cap, while a fake provider counted four. Checking the budget against the optimizer's own counter would have missed it. ([Issue 314](https://github.com/JamesHWade/dsprrr/issues/314))
+- **Compare what callers rely on, not how it's stored.** Two cache tests failed with a development dependency, although the parsed content, fingerprints and request counts all matched. A useful test compares the original with the replay and with an independently expected value, so it fails on real data loss and passes on an equivalent representation. ([Issue 332](https://github.com/JamesHWade/dsprrr/issues/332))
+- **Report a build and a type check separately.** The bundle was reproducible, but strict TypeScript failed from the same lockfile. ([Issue 331](https://github.com/JamesHWade/dsprrr/issues/331))
+- **Say exactly what a CI result covers.** A failure in a local fixture doesn't show that GitHub requires the check. A passing run on the top layer of a stack doesn't cover the layers below. Read the workflow events and rulesets. ([Issue 333](https://github.com/JamesHWade/dsprrr/issues/333))
 
 ## Durable evidence
 
