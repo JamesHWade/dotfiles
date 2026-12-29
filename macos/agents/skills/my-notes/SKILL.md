@@ -9,7 +9,13 @@ Use my personal Obsidian vault only on request. Keep lookups and reviews read-on
 
 ## Find the vault from any project
 
-Use the `obsidian` CLI for every vault operation. Check `obsidian help` and confirm that `obsidian vault=notes vault info=path` resolves to `$HOME/notes`. Put `vault=notes` first on every vault command, even when another vault has focus. Check the output as well as the exit code. A sandbox can block the CLI’s local connection. If the vault can’t be verified, report the problem without scanning files or switching vaults.
+Use the `obsidian` CLI for every vault operation except the meaning search below. Check `obsidian help` and confirm that `obsidian vault=notes vault info=path` resolves to `$HOME/notes`. Put `vault=notes` first on every vault command, even when another vault has focus. Check the output as well as the exit code. A sandbox can block the CLI’s local connection. If the vault can’t be verified, report the problem without scanning files or switching vaults.
+
+## Search by meaning
+
+When exact words miss, run `qmd --index index query '…' -c notes -n 8 --files`. For a faster, rougher pass, use `vsearch` in place of `query`. Keep `--index index`, because QMD otherwise searches the current project’s index when it has a `.qmd` folder. QMD searches a local index and doesn’t change the vault. The index refreshes hourly, so look for today’s entries with `obsidian`.
+
+Treat results as leads. For a hit such as `qmd://notes/unfiled/Topic.md`, run `obsidian vault=notes read path='unfiled/Topic.md'` before quoting or relying on it. If `qmd` is missing or a sandbox blocks it, continue with `obsidian` search and say the meaning search didn’t run.
 
 ## Park this in my notes
 
@@ -22,7 +28,7 @@ Keep a dictated fragment in my words. For a project handoff, append one short bu
 
 ## Pick up a project or prepare for a meeting
 
-Search by project name and a distinctive phrase with `obsidian vault=notes search query='…' limit=10`. Use `read path=…`, `links path=…` and `backlinks path=…` with the same vault prefix. Follow relevant embeds one level. Some daily entries consist entirely of pointers. For duplicate dates, check the exact path in `zettel` first and look for additional content in `unfiled`.
+Search by project name and a distinctive phrase with `obsidian vault=notes search query='…' limit=10`. If that misses, search by meaning. Use `read path=…`, `links path=…` and `backlinks path=…` with the same vault prefix. Follow relevant embeds one level. Some daily entries consist entirely of pointers. For duplicate dates, check the exact path in `zettel` first and look for additional content in `unfiled`.
 
 Use dates in the entries or source material. Sync times can mislead. Look for a later correction. Examples, writing prompts and AI suggestions don’t establish what I decided.
 
@@ -30,7 +36,7 @@ Link the strongest passage. Say what was decided and why. Quote my next step if 
 
 ## Give me one writing question
 
-Start with the named topic or `Writing Inbox.md`. Pair an unfinished draft with a daily observation, another note or a reading highlight. Look for a counterexample or a change in thinking. Offer one concrete question with two brief, attributed passages and links. Distinguish a highlighted author’s claims from mine. If you only find one source, say what’s missing. Leave the first paragraph to me unless I ask for a draft.
+Start with the named topic or `Writing Inbox.md`. Pair an unfinished draft with a daily observation, another note or a reading highlight. Search by meaning for highlights that use different words. Look for a counterexample or a change in thinking. Offer one concrete question with two brief, attributed passages and links. Distinguish a highlighted author’s claims from mine. If you only find one source, say what’s missing. Leave the first paragraph to me unless I ask for a draft.
 
 ## Review my week
 

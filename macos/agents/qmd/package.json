@@ -1,0 +1,8 @@
+{
+  "name": "notes-qmd",
+  "description": "Pins QMD for macos/agents/qmd/setup.sh",
+  "private": true,
+  "dependencies": {
+    "@tobilu/qmd": "2.9.0"
+  }
+}
