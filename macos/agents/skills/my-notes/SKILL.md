@@ -13,7 +13,7 @@ Use the `obsidian` CLI for every vault operation except the meaning search below
 
 ## Search by meaning
 
-When exact words miss, run `qmd query '…' -c notes -n 8 --files`. For a faster, rougher pass, use `qmd vsearch` with the same options. QMD searches a local index and doesn’t change the vault. The index refreshes hourly, so look for today’s entries with `obsidian`.
+When exact words miss, run `qmd --index index query '…' -c notes -n 8 --files`. For a faster, rougher pass, use `vsearch` in place of `query`. Keep `--index index`, because QMD otherwise searches the current project’s index when it has a `.qmd` folder. QMD searches a local index and doesn’t change the vault. The index refreshes hourly, so look for today’s entries with `obsidian`.
 
 Treat results as leads. For a hit such as `qmd://notes/unfiled/Topic.md`, run `obsidian vault=notes read path='unfiled/Topic.md'` before quoting or relying on it. If `qmd` is missing or a sandbox blocks it, continue with `obsidian` search and say the meaning search didn’t run.
 

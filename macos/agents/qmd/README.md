@@ -11,10 +11,15 @@ bash ~/dotfiles/macos/agents/qmd/setup.sh
 Setup installs the pinned version in `~/.local/share/qmd`, downloads three models (about 2.1 GB) and indexes the vault. A login job then updates the index every hour.
 
 ```sh
-qmd query 'how much should people trust an agent' -c notes -n 8 --files   # best results
-qmd vsearch 'how much should people trust an agent' -c notes -n 8 --files # faster
-qmd status                                                              # index health
+# best results
+qmd --index index query 'how much should people trust an agent' -c notes -n 8 --files
+# faster
+qmd --index index vsearch 'how much should people trust an agent' -c notes -n 8 --files
+# index health
+qmd --index index status
 ```
+
+`--index index` selects the notes index. Without it, QMD uses the project’s own index in any folder that has a `.qmd` configuration.
 
 Codex’s sandbox blocks both `qmd` and the Obsidian CLI. Approve running them outside it when Codex needs your notes.
 
@@ -28,7 +33,7 @@ QMD can also run as an MCP server, which would offer the vault to every agent se
 
 ## Update, pause or remove
 
-To update, change the version in `package.json`, run `npm install --package-lock-only --ignore-scripts` in this folder, review the diff, then rerun setup. If a new version changes the embedding model, also run `qmd embed -f`.
+To update, change the version in `package.json`, run `npm install --package-lock-only --ignore-scripts` in this folder, review the diff, then rerun setup. If a new version changes the embedding model, also run `qmd --index index embed -f`.
 
 `~/.local/share/qmd/refresh.log` holds the output of the last hourly run. To pause updates until the next login:
 

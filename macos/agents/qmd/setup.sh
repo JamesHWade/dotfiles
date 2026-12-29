@@ -48,9 +48,10 @@ collections:
 YAML
 fi
 
-"$bin" pull
-"$bin" update
-"$bin" embed
+# Name the index, because QMD otherwise uses a .qmd folder in the current project.
+"$bin" --index index pull
+"$bin" --index index update
+"$bin" --index index embed
 
 /usr/bin/python3 - "$plist" "$label" "$root" "$(dirname "$node")" <<'PY'
 import os
@@ -86,4 +87,4 @@ domain="gui/$(id -u)"
 if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
   launchctl bootstrap "$domain" "$plist"
 fi
-"$bin" status
+"$bin" --index index status
