@@ -10,6 +10,8 @@ The pinned upstream msgboard revision is installed in an isolated Python 3.12 en
 
 ## Start or resume from T3 Code
 
+When projects have independent work toward one goal, the agent can offer to start a collaboration or resume a matching one. For example, one project could update an API while another tests client compatibility. The agent makes the offer once per objective and keeps working in the current thread. If you see a picker, choose **Start collaboration** or **Resume** to accept. Otherwise, you can accept in chat. Accepting leaves peer help settings unchanged.
+
 Use the [shared skill links](../../README.md#agent-instructions-and-skills) and T3's bundled CLI at `~/.local/bin/t3`. Open a fresh T3 composer outside the participating threads. Give it one objective and name the projects. You can also say “let me pick the projects” to choose from the registered projects in chat.
 
 > Use t3-collab to start units in Parser and Viewer. Agree on a synthetic temperature format. Give them a dedicated channel and allow peer help.
