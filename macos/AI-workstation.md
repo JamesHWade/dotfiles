@@ -1,6 +1,6 @@
 # AI development workstation
 
-The goal is to make agent work repeatable, observable, and bounded, while keeping a native local model lab available. The only new AI-workstation package selected for initial installation is Worktrunk, included in the core manifest. Everything else below is deferred reference material, not an install list. No additional agent hooks, daemon, GitHub integration, model inference or remote access are enabled by the manifests. Set up each integration separately only if needed.
+The goal is to make agent work repeatable, observable, and bounded, while keeping a native local model lab available. The only new AI-workstation package selected for initial installation is Worktrunk, included in the core manifest. Everything else below is deferred reference material, not an install list. No additional agent hooks, daemon, GitHub integration, model inference or remote access are enabled by the manifests. The optional [local agent board](agents/msgboard/README.md) is a separately installed user service. Set up each integration separately only if needed.
 
 ## Parallel development
 
