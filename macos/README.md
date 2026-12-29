@@ -61,8 +61,8 @@ The core profile installs Chrome, T3 Code, Codex CLI, Claude Code and Google Ant
 gh extension install github/gh-stack
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex ~/.gemini
 gh skill install github/gh-stack gh-stack --dir ~/.agents/skills
-ln -s ~/dotfiles/macos/agents/skills/{land,ask-me,package-audit,clear-writing,walkthrough,my-notes} ~/.agents/skills/
-ln -s ~/.agents/skills/{gh-stack,land,ask-me,package-audit,clear-writing,walkthrough,my-notes} ~/.claude/skills/
+ln -s ~/dotfiles/macos/agents/skills/{land,ask-me,package-audit,clear-writing,walkthrough,my-notes,t3-collab} ~/.agents/skills/
+ln -s ~/.agents/skills/{gh-stack,land,ask-me,package-audit,clear-writing,walkthrough,my-notes,t3-collab} ~/.claude/skills/
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.codex/AGENTS.md
 ln -s ~/dotfiles/macos/agents/AGENTS.md ~/.gemini/AGENTS.md
 printf '@~/dotfiles/macos/agents/AGENTS.md\n' > ~/.claude/CLAUDE.md
@@ -112,7 +112,7 @@ Its `skillOverrides` show Claude some skills by name only, and turn others off.
 
 ### Optional shared agent board
 
-The [local message board](agents/msgboard/README.md) is an optional capability for independent agent sessions across projects and providers. Install it once with `bash ~/dotfiles/macos/agents/msgboard/setup.sh`. It is loopback-only, keeps local history, and does not require agents to communicate.
+The [local message board](agents/msgboard/README.md) is an optional capability for independent agent sessions across projects and providers. Install it once with `bash ~/dotfiles/macos/agents/msgboard/setup.sh`. It is loopback-only, keeps local history, and does not require agents to communicate. Use [t3-collab](agents/msgboard/README.md#start-or-resume-from-t3-code) in the T3 composer to work across projects.
 
 ## 4. Optional profiles
 

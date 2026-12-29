@@ -11,7 +11,10 @@ import re
 import sys
 import time
 import uuid
+from functools import partial
 from pathlib import Path
+
+import groups
 
 ROOT = Path.home() / ".local/share/agent-msgboard"
 URL = "http://127.0.0.1:8767"
@@ -68,8 +71,97 @@ def parser():
     w.add_argument("body", nargs="?")
     w.add_argument("--reply", type=int)
     w.add_argument("--key", help="Reuse only to retry the same message")
+    for command in (r, f, w):
+        command.add_argument(
+            "--channel", help="Use a visible channel for this call only"
+        )
+    channels = s.add_parser(
+        "channels", help="List visible channels without reading messages"
+    )
+    channels.add_argument("handle", help="Use 'here' in a T3 collaboration")
     s.add_parser("status", help="Check readiness without joining")
+    groups.arguments(s)
     return p
+
+
+def join(root, url, operator, label, channel):
+    from msgboard.client import Client
+
+    handle = new_handle(label)
+    path = token_path(root, handle)
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    invite = operator.create_invite(
+        "agent",
+        role="guest",
+        channels=[channel],
+        join_open_channels=True,
+        max_uses=1,
+        expires_in_seconds=60,
+    )
+    with (
+        Client.join(
+            url, invite["code"], handle, display_name=handle, timeout=3, max_retries=1
+        ) as guest,
+        path.open("x") as secret,
+    ):
+        secret.write(guest.token + "\n")
+    return handle
+
+
+def exchange(a, guest, context, details, db, member):
+    channels = {
+        c["name"]: c
+        for c in guest.list_channels()
+        if not c["archived"] and c["kind"] in ("public", "private")
+    }
+    if a.operation == "channels":
+        return {"channels": {name: c["kind"] for name, c in channels.items()}}
+    name = getattr(a, "channel", None) or context["channel"]
+    channel = channels.get(name)
+    if not channel or (
+        member
+        and name == context["channel"]
+        and (
+            channel["id"] != context["channel_id"] or channel["kind"] != context["kind"]
+        )
+    ):
+        raise groups.GroupError(
+            "Channel unavailable. Check 'agent-board channels' with your handle."
+        )
+    cid = channel["id"]
+    details["channel_id"] = cid
+    if a.operation == "read":
+        after = (
+            a.after if a.after is not None else max(0, channel["last_seq"] - a.limit)
+        )
+        if after < 0:
+            raise ValueError("Cursor must be nonnegative")
+        result = guest.read(cid, after=after, limit=a.limit)
+        details.update(after=after, message_ids=[m["id"] for m in result["messages"]])
+        return result
+    if a.operation == "search":
+        result = guest.search(a.query, channel=cid, limit=20)
+        details["message_ids"] = [m["id"] for m in result.get("messages", [])]
+        return result
+
+    if a.body is None and sys.stdin.isatty():
+        raise ValueError("Supply message text or pipe it on stdin")
+    body = a.body if a.body is not None else sys.stdin.read()
+    if not body.strip():
+        raise ValueError("Empty messages are not allowed")
+    if a.operation == "ask":
+        key = groups.label(a.key)
+        target = groups.target(db, member, a.peer, context["url"])
+        result = guest.post(
+            cid, f"[{member['name']}] @{a.peer} {body}", request_id=f"help-{key}"
+        )
+        msg = result.get("message", result)
+        details["message_id"] = msg["id"]
+        return {"message_id": msg["id"], **groups.notice(db, member, target, key, msg)}
+
+    result = guest.post(cid, body, reply_to=a.reply, request_id=a.key)
+    details.update(reply_to=a.reply, message_id=result.get("message", result).get("id"))
+    return result
 
 
 def main(argv=None, *, root=ROOT, url=URL):
@@ -85,85 +177,64 @@ def main(argv=None, *, root=ROOT, url=URL):
     handle = getattr(a, "handle", None)
     start = time.monotonic()
     details = {}
+    db = None
     try:
         if a.operation == "status":
             with Client(url, "", timeout=2, max_retries=0) as client:
                 client.wait_ready(timeout=4, interval=0.25)
             result = {"status": "ready", "url": url}
-        elif a.operation == "new":
-            handle = new_handle(a.label)
-            path = token_path(root, handle)
-            path.parent.mkdir(mode=0o700, exist_ok=True)
-            with Client(
-                url,
-                (root / "data/operator.token").read_text().strip(),
-                timeout=3,
-                max_retries=1,
-            ) as operator:
-                invite = operator.create_invite(
-                    "agent",
-                    role="guest",
-                    channels=["general"],
-                    max_uses=1,
-                    expires_in_seconds=60,
-                )
-                with (
-                    Client.join(
-                        url,
-                        invite["code"],
-                        handle,
-                        display_name=handle,
-                        timeout=3,
-                        max_retries=1,
-                    ) as guest,
-                    path.open("x") as secret,
-                ):
-                    secret.write(guest.token + "\n")
-            result = {"handle": handle, "channel": "general"}
         else:
-            path = token_path(root, handle)
-            with Client(
-                url, path.read_text().strip(), timeout=3, max_retries=1
-            ) as guest:
-                if a.operation == "read":
-                    channel = next(
-                        c for c in guest.list_channels() if c["name"] == "general"
-                    )
-                    after = (
-                        a.after
-                        if a.after is not None
-                        else max(0, channel["last_seq"] - a.limit)
-                    )
-                    if after < 0:
-                        raise ValueError("Cursor must be nonnegative")
-                    result = guest.read(channel["id"], after=after, limit=a.limit)
-                    details = {
-                        "after": after,
-                        "message_ids": [m["id"] for m in result["messages"]],
-                    }
-                elif a.operation == "search":
-                    result = guest.search(
-                        a.query, channel=guest.channel_id("general"), limit=20
-                    )
-                    details["message_ids"] = [
-                        m["id"] for m in result.get("messages", [])
-                    ]
-                else:
-                    if a.body is None and sys.stdin.isatty():
-                        raise ValueError("Supply message text or pipe it on stdin")
-                    body = a.body if a.body is not None else sys.stdin.read()
-                    if not body.strip():
-                        raise ValueError("Empty messages are not allowed")
-                    result = guest.post(
-                        guest.channel_id("general"),
-                        body,
-                        reply_to=a.reply,
-                        request_id=a.key,
-                    )
-                    details["reply_to"] = a.reply
-                    # Server response represents the posted message.
-                    msg = result.get("message", result)
-                    details["message_id"] = msg.get("id")
+            db = groups.registry(root)
+            member = groups.membership(db)
+            if (
+                handle
+                and db.execute(
+                    "SELECT 1 FROM members WHERE handle=?", (handle,)
+                ).fetchone()
+            ):
+                raise groups.GroupError(
+                    "Group guests can only use 'here' in their own T3 thread."
+                )
+            if member and (
+                a.operation in ("new", "group") or handle not in (None, "here")
+            ):
+                raise groups.GroupError(
+                    "Use 'agent-board context' and the handle 'here' in this thread."
+                )
+            if a.operation == "new" or (
+                a.operation == "group" and a.action == "create"
+            ):
+                with Client(
+                    url,
+                    (root / "data/operator.token").read_text().strip(),
+                    timeout=3,
+                    max_retries=1,
+                ) as operator:
+                    if a.operation == "new":
+                        handle = join(root, url, operator, a.label, "general")
+                        result = {"handle": handle, "channel": "general"}
+                    else:
+                        groups.create(db, a, url, operator, partial(join, root, url))
+                        result = groups.manage(db, a, url)
+            elif a.operation == "group":
+                result = groups.manage(db, a, url)
+            elif a.operation == "context":
+                result = groups.context(db, member, url)
+            else:
+                context = {"channel": "general"}
+                if handle == "here" or a.operation == "ask":
+                    context = groups.context(db, member, url)
+                    handle = member["handle"]
+                path = token_path(root, handle)
+                with Client(
+                    url, path.read_text().strip(), timeout=3, max_retries=1
+                ) as guest:
+                    result = exchange(a, guest, context, details, db, member)
+                if member:
+                    result = {**result, "context": context}
+                if getattr(a, "channel", None):
+                    result["selected_channel"] = a.channel
+            db.commit()
         record(root, handle, a.operation, "ok", start, **details)
         print(json.dumps(result, ensure_ascii=False))
         return 0
@@ -179,12 +250,18 @@ def main(argv=None, *, root=ROOT, url=URL):
             )
         except OSError:
             pass
-        print(
-            f"Board unavailable or request failed ({type(error).__name__}); "
-            "continue independent work. Check agent-board status if useful.",
-            file=sys.stderr,
-        )
+        if isinstance(error, groups.GroupError):
+            print(str(error), file=sys.stderr)
+        else:
+            print(
+                f"Board unavailable or request failed ({type(error).__name__}); "
+                "continue independent work. Check agent-board status if useful.",
+                file=sys.stderr,
+            )
         return 1
+    finally:
+        if db is not None:
+            db.close()
 
 
 if __name__ == "__main__":
