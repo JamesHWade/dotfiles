@@ -81,7 +81,7 @@ omit_skill_descriptions = false
 
 The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review, `$clear-writing` for reader-centered drafting and editing, and `$walkthrough` to agree on a new screen or user flow before building it. The audit defaults to reporting, not changing repos or installing tools. None of these skills creates a schedule.
 
-Use [`my-notes`](agents/skills/my-notes/SKILL.md) from any project. Install Obsidian from the desktop profile, open the `notes` vault at `~/notes` and [enable the Obsidian CLI](https://obsidian.md/help/cli). Check `obsidian vault=notes daily:path` against the journal layout before the first capture. “Park this in my notes” saves a short handoff. “Pick up this project from my notes” retrieves the context without changing the vault.
+Use [`my-notes`](agents/skills/my-notes/SKILL.md) from any project. Install Obsidian from the desktop profile, open the `notes` vault at `~/notes` and [enable the Obsidian CLI](https://obsidian.md/help/cli). Check `obsidian vault=notes daily:path` against the journal layout before the first capture. “Park this in my notes” saves a short handoff. “Pick up this project from my notes” retrieves the context without changing the vault. To let agents search the vault by meaning as well, run the [QMD setup](agents/qmd/README.md).
 
 After changing a skill's name or description, check that Codex and Claude Code still pick the right one:
 
