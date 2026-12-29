@@ -110,6 +110,10 @@ The same settings file turns on the Claude Code status line, `macos/agents/statu
 
 Its `skillOverrides` show Claude some skills by name only, and turn others off.
 
+### Optional shared agent board
+
+The [local message board](agents/msgboard/README.md) is an optional capability for independent agent sessions across projects and providers. Install it once with `bash ~/dotfiles/macos/agents/msgboard/setup.sh`. It is loopback-only, keeps local history, and does not require agents to communicate.
+
 ## 4. Optional profiles
 
 Worktrunk is included in core. Other AI tooling is deferred; see [AI workstation notes](AI-workstation.md) if a specific use case comes up.
