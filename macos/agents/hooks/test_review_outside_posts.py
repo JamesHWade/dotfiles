@@ -161,6 +161,7 @@ AZURE_ASK = [
     "cd {azure_two} && az repos pr create --title x",
     "az repos pr set-vote --id 4 --vote approve --org https://dev.azure.com/other-org",
     "az boards work-item create --type Bug --title x --org=https://dev.azure.com/other-org",
+    "az repos pr policy queue --id 4 -e 1 --org https://dev.azure.com/other-org",
     # Completing a pull request asks, even in my organization.
     "cd {azure} && az repos pr update --id 4 --status completed",
     "cd {azure} && az repos pr update --id 4 --status=completed",
@@ -199,6 +200,8 @@ AZURE_ALLOW = [
     "az repos pr list --status completed --org https://dev.azure.com/other-org",
     "az repos pr show --id 4 --org https://dev.azure.com/other-org",
     "az repos pr reviewer list --id 4 --org https://dev.azure.com/other-org",
+    "az repos pr policy list --id 4 --org https://dev.azure.com/other-org",
+    "cd {azure} && az repos pr policy queue --id 4 -e 1",
     "az repos pr update --help",
 ]
 

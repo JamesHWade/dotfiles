@@ -1,8 +1,9 @@
 """Claude Code PreToolUse hook: ask before posting to a repository I don't own.
 
-Covers Bash commands that write to GitHub through `gh` or to Azure DevOps through
-`az`, and `git push` to any server. Reads never prompt. If the owner can't be
-determined, it asks. Completing an Azure DevOps pull request always asks.
+Covers Bash commands that write to GitHub through `gh`, change Azure DevOps pull
+requests or work items through `az`, or `git push` to any server. Reads never
+prompt. If the owner can't be determined, it asks. Completing an Azure DevOps pull
+request always asks.
 It is a safety net for mistakes, not a security boundary: it can't see inside
 scripts, it doesn't cover other tools, and it misses a subcommand in quotes.
 """
@@ -41,6 +42,7 @@ AZ_WRITES = {
         "create",
         "update",
         "set-vote",
+        "policy queue",
         "reviewer add",
         "reviewer remove",
         "work-item add",
@@ -57,7 +59,7 @@ AZ_WRITES = {
 FALSE = {"false", "f", "no", "n", "off", "0"}
 AZ = re.compile(
     r"(?<![\w./-])(?:[\w./~-]*/)?az\s+(repos\s+pr|boards\s+work-item)"
-    r"\s+([a-z][\w-]*(?:\s+(?:add|remove)\b)?)"
+    r"\s+([a-z][\w-]*(?:\s+(?:add|remove|queue)\b)?)"
 )
 # A repository as `gh` takes it, with an optional host.
 SLUG = r"(?:https?://)?(?:([\w.-]+)/)?([\w.-]+)/([\w.-]+)"
