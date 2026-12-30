@@ -159,7 +159,8 @@ def option(words, *names):
     found = None
     for word, after in zip(words, words[1:] + [""]):
         name, _, value = word.partition("=")
-        if name in names:
+        # `az` accepts a shortened option, such as --stat for --status.
+        if len(name) > 2 and any(full.startswith(name) for full in names):
             found = value or ("" if after.startswith("-") else after)
     return found
 

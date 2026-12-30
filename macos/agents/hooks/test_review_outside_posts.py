@@ -159,6 +159,10 @@ AZURE_ASK = [
     "cd {azure} && az repos pr update --id 4 --auto-complete true",
     "cd {azure} && az repos pr update --id 4 --auto-complete --squash true",
     "cd {azure} && az repos pr create --title x --auto-complete",
+    # `az` accepts shortened options.
+    "cd {azure} && az repos pr create --orga https://dev.azure.com/other-org --title x",
+    "cd {azure} && az repos pr update --id 4 --stat completed",
+    "cd {azure} && az repos pr update --id 4 --auto true",
     "O=https://dev.azure.com/my-org; az repos pr update --id 4 \\\n  --org $O --status completed",
 ]
 AZURE_ALLOW = [
@@ -326,23 +330,26 @@ class HookTest(unittest.TestCase):
 
     def test_local_settings(self):
         path = os.path.join(self.dirs["root"], "local.json")
-        with mock.patch.object(hook, "OWNERS", set()) as owners:
-            with mock.patch.object(hook, "ASK_ALSO", []):
-                self.assertIsNone(hook.read_local(path))  # Missing is fine.
+        owners = set()
+        with (
+            mock.patch.object(hook, "OWNERS", owners),
+            mock.patch.object(hook, "ASK_ALSO", []),
+        ):
+            self.assertIsNone(hook.read_local(path))  # Missing is fine.
+            with open(path, "w", encoding="utf-8") as file:
+                json.dump(
+                    {"owners": ["dev.azure.com/My-Org/"], "ask": [r"\bship\("]},
+                    file,
+                )
+            self.assertIsNone(hook.read_local(path))
+            self.assertEqual(owners, {"dev.azure.com/my-org"})
+            self.assertIsNotNone(self.decide("Rscript -e 'ship()'"))
+            self.assertIsNone(self.decide("Rscript -e 'test()'"))
+            for broken in ("{", "[]", '{"owners": "x"}', '{"ask": ["("]}'):
                 with open(path, "w", encoding="utf-8") as file:
-                    json.dump(
-                        {"owners": ["dev.azure.com/My-Org/"], "ask": [r"\bship\("]},
-                        file,
-                    )
-                self.assertIsNone(hook.read_local(path))
-                self.assertEqual(owners, {"dev.azure.com/my-org"})
-                self.assertIsNotNone(self.decide("Rscript -e 'ship()'"))
-                self.assertIsNone(self.decide("Rscript -e 'test()'"))
-                for broken in ("{", "[]", '{"owners": "x"}', '{"ask": ["("]}'):
-                    with open(path, "w", encoding="utf-8") as file:
-                        file.write(broken)
-                    with self.subTest(broken):
-                        self.assertIn(path, hook.read_local(path))
+                    file.write(broken)
+                with self.subTest(broken):
+                    self.assertIn(path, hook.read_local(path))
 
 
 if __name__ == "__main__":
