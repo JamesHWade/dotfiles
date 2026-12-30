@@ -19,6 +19,7 @@
   {"prompt": "Our command-line tool needs a new interactive setup command. Start on it.", "expect": "walkthrough"},
   {"prompt": "Launch independent T3 threads for the parser and viewer projects with a shared channel.", "expect": "t3-collab"},
   {"prompt": "Resume the units collaboration in T3 Code and let those agents ask each other for help.", "expect": "t3-collab"},
+  {"prompt": "Start a T3 collaboration for the server and SDK projects. Use a dedicated channel for their approved internal API schema.", "expect": "t3-collab"},
   {"prompt": "Start a T3 collaboration across the client and server projects. Let me select the projects.", "expect": "t3-collab"},
   {"prompt": "In T3 Code, add a status field to the service API and update the separate SDK project to parse it and test backward compatibility.", "expect": "t3-collab"},
   {"prompt": "In T3, change the exporter and importer projects so both support the same new file format. Each has its own fixtures to update.", "expect": "t3-collab"},
