@@ -69,6 +69,12 @@ ASK = [
     "gh api graphql -f query='mutation{{x}}' -f id=\"$ID\"",
     "gh api graphql -f query='mutation{{x}}' -f id=PRRT_theirs12345",
     "gh api graphql -f query='mutation{{x}}' -f a=PRRT_mine1234567 -f b=PRRT_theirs12345",
+    # Commands split over lines.
+    "gh pr \\\n  create -R r-lib/httr2 --fill",
+    "gh \\\n  pr create -R r-lib/httr2 --fill",
+    "git push \\\n  https://github.com/r-lib/httr2.git main",
+    "cd {theirs} && git \\\n  push",
+    "echo a\\\\\ncd {theirs} && git push",
     # Other hosts, even where the owner has the same name as mine.
     "cd {work} && git push",
     "cd {work} && git push -u origin HEAD",
@@ -159,6 +165,8 @@ AZURE_ASK = [
     "cd {azure} && az repos pr update --id 4 --auto-complete true",
     "cd {azure} && az repos pr update --id 4 --auto-complete --squash true",
     "cd {azure} && az repos pr create --title x --auto-complete",
+    "cd {azure} && az repos pr \\\n  update --id 4 --status completed",
+    "az \\\n  repos pr create --org https://dev.azure.com/other-org --title x",
     # `az` accepts shortened options.
     "cd {azure} && az repos pr create --orga https://dev.azure.com/other-org --title x",
     "cd {azure} && az repos pr update --id 4 --stat completed",
@@ -174,6 +182,7 @@ AZURE_ALLOW = [
     "git push https://dev.azure.com/My-Org/App/_git/app main",
     "cd {azure} && az repos pr create --title x --draft",
     "cd {azure_second} && az repos pr create --title x",
+    "cd {azure} && az repos pr \\\n  create --title x \\\n  --draft",
     "cd {azure} && az repos pr create --title 'Move --org https://dev.azure.com/other-org'",
     "az repos pr create --org https://dev.azure.com/my-org/ --title x",
     "az repos pr create --organization https://my-org.visualstudio.com --title x",

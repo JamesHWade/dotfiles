@@ -359,6 +359,8 @@ def api_target(args, before, cwd):
 
 def check(command, cwd):
     """Return a reason to ask, or None."""
+    # Join lines that end in a backslash, as the shell does. An escaped one stays.
+    command = re.sub(r"(?<!\\)((?:\\\\)*)\\\r?\n", r"\1", command)
     for match in GH.finditer(command):
         flags, group, before = match.group(1), match.group(2), command[: match.start()]
         args = expand(segment(command[match.end() :]), before)
