@@ -104,7 +104,18 @@ npx skills update --global humanizer
 
 Use the CLI's documented flags for the version installed. Check actual installed files and symlink targets afterward, preserve local customizations, and do not add the private global lockfile to this public repo. If the upstream skill is renamed or removed, review the replacement rather than silently installing it. This repo's own linked skills update when the checkout is updated; keep the checkout on a branch containing them.
 
-`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh` or `git push` posts to a repository I don't own, on any host. `OWNERS` at the top lists where it doesn't ask. To turn it on, merge `macos/agents/claude-settings.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+`macos/agents/hooks/review-outside-posts.py` makes Claude Code ask before `gh`, `az` or `git push` posts to a repository I don't own, on any host. `OWNERS` at the top lists where it doesn't ask. In Azure DevOps, completing a pull request or setting auto-complete always asks. To turn it on, merge `macos/agents/claude-settings.json` into `~/.claude/settings.json`. It reads from this checkout too, and does nothing if the file is missing.
+
+Keep a work organization or other private settings in `~/.config/agents/review-hook.json`, not in this public repo. `owners` adds places where it doesn't ask, and `ask` adds regular expressions for commands that should always ask:
+
+```json
+{
+  "owners": ["dev.azure.com/my-org"],
+  "ask": ["Rscript\\b.*\\bpr_finish\\("]
+}
+```
+
+If that file is invalid, the hook asks about every command until it's fixed.
 
 The same settings file turns on the Claude Code status line, `macos/agents/statusline/statusline.py`. The first line shows the repository, branch, stack position and pull request. The second shows the model, context and usage limits.
 
