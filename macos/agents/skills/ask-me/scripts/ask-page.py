@@ -4,7 +4,7 @@
     ask-page.py questions.json              writes questions.html
     ask-page.py questions.json -o page.html
 
-SKILL.md describes the JSON. Plain fields are escaped. The *_html fields go in
+../question-page.md describes the JSON. Plain fields are escaped. The *_html fields go in
 as written, so they can hold tables, code, images and SVG.
 """
 

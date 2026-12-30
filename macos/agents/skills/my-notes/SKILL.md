@@ -21,10 +21,23 @@ Treat results as leads. For a hit such as `qmd://notes/unfiled/Topic.md`, run `o
 
 Keep a dictated fragment in my words. For a project handoff, append one short bullet with the project name, what changed, why it matters and a stable source. Include my intended next step if I gave one. Label AI summaries and distinguish observations from inferences. A passing test doesn’t establish that a change shipped. Leave out secrets, logs and extra tasks.
 
-1. Honor an explicit destination. Otherwise run `obsidian vault=notes daily:path` and check that it matches today’s local date under `zettel/YYYY/MM-MonthName/YYYY-MM-DD.md`. Stop if it points elsewhere.
-2. List the month with `obsidian vault=notes files folder=… ext=md`. If the entry exists, read the exact path. Skip a duplicate on retry. Check for one `## Notes` heading. If the target is ambiguous, preserve the text in chat and explain what’s missing.
-3. For the daily note, run `obsidian vault=notes daily:append heading=Notes raw content='- …'` once. Pass the text as a single safely quoted argument. On first use Daily Notes creates the entry from its template. Use wikilinks only for verified vault targets. Leave existing notes, tasks and metadata intact.
-4. Read back the exact path. Confirm the entry appears once under Notes, before Actions if present. Check the result before retrying an uncertain write. Return a short confirmation with a link to the entry.
+### A named note or path
+
+Resolve the destination to one exact vault-relative path. Read the existing note with `obsidian vault=notes read path='Projects/Example.md'`. Append with `obsidian vault=notes append path='Projects/Example.md' raw content='- …'`. If I named a section, verify it occurs once and include `heading='…'`. If I named only the note, append at the end. Use the note's own structure.
+
+If I ask for a new note, use `obsidian vault=notes create path='Projects/Example.md' raw content='…'` without `overwrite`. If an existing destination is missing or ambiguous, keep the text in chat and explain what's missing. Never redirect it to the daily note.
+
+### Today's daily note
+
+Use this path when I ask for today's note or leave the destination open. Run `obsidian vault=notes daily:path` and verify today's local date under `zettel/YYYY/MM-MonthName/YYYY-MM-DD.md`. Stop if it points elsewhere.
+
+List the month with `obsidian vault=notes files folder=… ext=md`. For an existing entry, read the exact path. If its `## Notes` heading is missing or repeated, keep the text in chat and stop.
+
+Run `obsidian vault=notes daily:append heading=Notes raw content='- …'` once. Daily Notes creates a missing entry from its template.
+
+### Verify either destination
+
+Pass the text as one safely quoted argument. Use wikilinks only for verified targets. Preserve existing notes, tasks and metadata. Read the exact path after writing. Before retrying an uncertain write, check whether the entry is already there and skip duplicates. Confirm the entry appears once in the intended location. For daily notes, check that it appears under Notes and before Actions if present. Return a short confirmation and a link.
 
 ## Pick up a project or prepare for a meeting
 

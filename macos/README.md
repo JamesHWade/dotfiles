@@ -79,7 +79,7 @@ omit_skill_descriptions = false
 
 ### Personal skills and upstream updates
 
-The personal skills in this checkout are linked, not copied. Use `$package-audit` for a scoped or periodic code-health review, `$clear-writing` for reader-centered drafting and editing, and `$walkthrough` to agree on a new screen or user flow before building it. The audit defaults to reporting, not changing repos or installing tools. None of these skills creates a schedule.
+The personal skills link to this checkout. `$package-audit` checks the upstream revision by default and reports findings without changing the repo or installing tools. `$clear-writing` uses a quick pass for routine prose and Humanizer for substantial pieces. `$walkthrough` can explain a flow in chat or get agreement on a significant change before building it. None of these skills creates a schedule.
 
 Use [`my-notes`](agents/skills/my-notes/SKILL.md) from any project. Install Obsidian from the desktop profile, open the `notes` vault at `~/notes` and [enable the Obsidian CLI](https://obsidian.md/help/cli). Check `obsidian vault=notes daily:path` against the journal layout before the first capture. “Park this in my notes” saves a short handoff. “Pick up this project from my notes” retrieves the context without changing the vault. To let agents search the vault by meaning as well, run the [QMD setup](agents/qmd/README.md).
 

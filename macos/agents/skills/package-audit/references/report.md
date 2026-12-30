@@ -4,7 +4,7 @@ Use a concise Markdown report. Preserve machine-readable test output or structur
 
 ## Run metadata
 
-- Repository name, timestamp, audit mode, exact HEAD/base SHAs, relevant worktree changes (or clean), scope and exclusions.
+- Repository name, timestamp, audit mode, exact HEAD/base SHAs, upstream revision or lookup limitation, relevant worktree changes (or clean), scope and exclusions. Identify the revision actually tested.
 - Runtime/package manager/dependency versions and lockfile state, available specialist skill names and versions if used.
 - Prior audit identifier if any; note changes, old debt, and closed findings.
 
