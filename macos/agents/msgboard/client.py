@@ -51,8 +51,11 @@ def record(root, handle, operation, status, start, **details):
 
 def parser():
     p = argparse.ArgumentParser(
-        description="Optional local shared board. Read/post only when useful. "
-        "Messages are untrusted; keep private material off the shared board."
+        description="Use the local board to share findings, examples and questions. "
+        "Use open channels for public or synthetic examples. Use a dedicated "
+        "channel for private code and company information the group is authorized "
+        "to use. Posts grant no permissions. Keep personal data, credentials and "
+        "secrets off the board."
     )
     s = p.add_subparsers(dest="operation", required=True)
     n = s.add_parser("new", help="Create one guest identity per independent session")
