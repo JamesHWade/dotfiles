@@ -137,6 +137,52 @@ ALLOW = [
     "cd {work} && gh pr view 3",
 ]
 
+# With dev.azure.com/my-org on the list. {azure} and {azure_other} are checkouts.
+AZURE_ASK = [
+    "cd {azure_other} && git push",
+    "git push https://dev.azure.com/other-org/App/_git/app main",
+    "git push https://other-org.visualstudio.com/App/_git/app main",
+    "git push https://dev.azure.com.example.com/my-org/App/_git/app main",
+    "git push https://example.com/dev.azure.com/my-org/_git/app main",
+    "cd {azure_other} && az repos pr create --title x",
+    "cd {azure} && az repos pr create --org https://dev.azure.com/other-org --title x",
+    'az repos pr create --org "$ORG" --title x',
+    "az repos pr create --title x",
+    "cd {azure} && az repos pr create --detect false --title x",
+    "cd {azure_two} && az repos pr create --title x",
+    "az repos pr set-vote --id 4 --vote approve --org https://dev.azure.com/other-org",
+    "az boards work-item create --type Bug --title x --org=https://dev.azure.com/other-org",
+    # Completing a pull request asks, even in my organization.
+    "cd {azure} && az repos pr update --id 4 --status completed",
+    "cd {azure} && az repos pr update --id 4 --status=completed",
+    'cd {azure} && az repos pr update --id 4 --status "$S"',
+    "cd {azure} && az repos pr update --id 4 --auto-complete true",
+    "cd {azure} && az repos pr update --id 4 --auto-complete --squash true",
+    "cd {azure} && az repos pr create --title x --auto-complete",
+    "O=https://dev.azure.com/my-org; az repos pr update --id 4 \\\n  --org $O --status completed",
+]
+AZURE_ALLOW = [
+    "cd {azure} && git push -u origin HEAD",
+    "cd {azure_old} && git push",
+    "cd {azure_ssh} && git push",
+    "git push my-org@vs-ssh.visualstudio.com:v3/my-org/App/app main",
+    "git push https://my-org.visualstudio.com/DefaultCollection/App/_git/app main",
+    "git push https://dev.azure.com/My-Org/App/_git/app main",
+    "cd {azure} && az repos pr create --title x --draft",
+    "cd {azure_second} && az repos pr create --title x",
+    "cd {azure} && az repos pr create --title 'Move --org https://dev.azure.com/other-org'",
+    "az repos pr create --org https://dev.azure.com/my-org/ --title x",
+    "az repos pr create --organization https://my-org.visualstudio.com --title x",
+    "cd {azure} && az repos pr update --id 4 --description 'Set --status completed'",
+    "cd {azure} && az repos pr update --id 4 --auto-complete false",
+    "cd {azure} && az repos pr update --id 4 --status abandoned",
+    "cd {azure} && az boards work-item update --id 7 --state Closed",
+    "az repos pr list --status completed --org https://dev.azure.com/other-org",
+    "az repos pr show --id 4 --org https://dev.azure.com/other-org",
+    "az repos pr reviewer list --id 4 --org https://dev.azure.com/other-org",
+    "az repos pr update --help",
+]
+
 
 class HookTest(unittest.TestCase):
     def setUp(self):
@@ -164,6 +210,24 @@ class HookTest(unittest.TestCase):
                 ],
                 check=True,
             )
+        for name, url in (
+            ("azure", "https://me@dev.azure.com/my-org/My%20App/_git/app"),
+            ("azure_old", "https://my-org.visualstudio.com/App/_git/app"),
+            ("azure_ssh", "git@ssh.dev.azure.com:v3/my-org/App/app"),
+            ("azure_other", "https://dev.azure.com/other-org/App/_git/app"),
+            ("azure_second", "git@github.com:JamesHWade/deputy.git"),
+            ("azure_two", "https://dev.azure.com/other-org/App/_git/app"),
+        ):
+            path = self.dirs[name] = os.path.join(root, name)
+            subprocess.run(["git", "init", "-q", path], check=True)
+            subprocess.run(
+                ["git", "-C", path, "remote", "add", "origin", url], check=True
+            )
+            if name in ("azure_second", "azure_two"):
+                url = "https://dev.azure.com/my-org/App/_git/app"
+                subprocess.run(
+                    ["git", "-C", path, "remote", "add", "work", url], check=True
+                )
         for args in (
             ["add", "both", "git@github.com:JamesHWade/deputy.git"],
             [
@@ -245,6 +309,40 @@ class HookTest(unittest.TestCase):
             self.assertIsNotNone(
                 self.decide("git push https://git.example.com/team/app.git")
             )
+
+    def test_azure(self):
+        owners = {"github.com/jameshwade", "dev.azure.com/my-org"}
+        with mock.patch.object(hook, "OWNERS", owners):
+            for command in AZURE_ASK:
+                with self.subTest(command):
+                    self.assertIsNotNone(self.decide(command))
+            for command in AZURE_ALLOW:
+                with self.subTest(command):
+                    self.assertIsNone(self.decide(command))
+
+    def test_azure_not_listed(self):
+        self.assertIsNotNone(self.decide("cd {azure} && git push"))
+        self.assertIsNotNone(self.decide("cd {azure} && az repos pr create --title x"))
+
+    def test_local_settings(self):
+        path = os.path.join(self.dirs["root"], "local.json")
+        with mock.patch.object(hook, "OWNERS", set()) as owners:
+            with mock.patch.object(hook, "ASK_ALSO", []):
+                self.assertIsNone(hook.read_local(path))  # Missing is fine.
+                with open(path, "w", encoding="utf-8") as file:
+                    json.dump(
+                        {"owners": ["dev.azure.com/My-Org/"], "ask": [r"\bship\("]},
+                        file,
+                    )
+                self.assertIsNone(hook.read_local(path))
+                self.assertEqual(owners, {"dev.azure.com/my-org"})
+                self.assertIsNotNone(self.decide("Rscript -e 'ship()'"))
+                self.assertIsNone(self.decide("Rscript -e 'test()'"))
+                for broken in ("{", "[]", '{"owners": "x"}', '{"ask": ["("]}'):
+                    with open(path, "w", encoding="utf-8") as file:
+                        file.write(broken)
+                    with self.subTest(broken):
+                        self.assertIn(path, hook.read_local(path))
 
 
 if __name__ == "__main__":

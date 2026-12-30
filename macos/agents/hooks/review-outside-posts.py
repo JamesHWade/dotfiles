@@ -1,7 +1,8 @@
 """Claude Code PreToolUse hook: ask before posting to a repository I don't own.
 
-Covers Bash commands that write to GitHub through `gh`, and `git push` to any
-server. Reads never prompt. If the owner can't be determined, it asks.
+Covers Bash commands that write to GitHub through `gh` or to Azure DevOps through
+`az`, and `git push` to any server. Reads never prompt. If the owner can't be
+determined, it asks. Completing an Azure DevOps pull request always asks.
 It is a safety net for mistakes, not a security boundary: it can't see inside
 scripts, and it doesn't cover other tools.
 """
@@ -14,7 +15,12 @@ import subprocess
 import sys
 
 # Where I can post without asking, as host/owner in lowercase. Everything else asks.
+# An Azure DevOps organization is dev.azure.com/name, whichever address a remote uses.
 OWNERS = {"github.com/jameshwade"}
+# Optional settings for one machine, kept out of this public repository:
+#   {"owners": ["dev.azure.com/my-org"], "ask": ["regex for a command to ask about"]}
+LOCAL = os.path.expanduser("~/.config/agents/review-hook.json")
+ASK_ALSO = []
 
 WRITES = {
     "pr": "create new comment review edit close reopen merge ready update-branch lock unlock revert",
@@ -30,6 +36,29 @@ WRITES = {
     "pr-review": "comments threads review",
 }
 WRITES = {group: set(verbs.split()) for group, verbs in WRITES.items()}
+AZ_WRITES = {
+    "repos pr": {
+        "create",
+        "update",
+        "set-vote",
+        "reviewer add",
+        "reviewer remove",
+        "work-item add",
+        "work-item remove",
+    },
+    "boards work-item": {
+        "create",
+        "update",
+        "delete",
+        "relation add",
+        "relation remove",
+    },
+}
+FALSE = {"false", "f", "no", "n", "off", "0"}
+AZ = re.compile(
+    r"(?<![\w./-])(?:[\w./~-]*/)?az\s+(repos\s+pr|boards\s+work-item)"
+    r"\s+([a-z][\w-]*(?:\s+(?:add|remove)\b)?)"
+)
 # A repository as `gh` takes it, with an optional host.
 SLUG = r"(?:https?://)?(?:([\w.-]+)/)?([\w.-]+)/([\w.-]+)"
 GH = re.compile(
@@ -82,6 +111,9 @@ def slug_of(match):
 
 def owned(slug, cwd):
     """Return True if I own the repository a post would reach."""
+    if slug and slug.startswith("dev.azure.com/"):
+        # Azure DevOps access belongs to the organization, and `gh` can't look it up.
+        return "/".join(slug.split("/")[:2]).lower() in OWNERS
     args = ["gh", "repo", "view"] + ([slug] if slug else [])
     if slug:
         # Skip the lookup when the name alone rules it out.
@@ -106,7 +138,63 @@ def push_slug(url):
     host, path = match.group(1).lower(), match.group(2).rstrip("/")
     # GitHub's address for SSH over the HTTPS port.
     host = "github.com" if host == "ssh.github.com" else host
-    return f"{host}/{re.sub(r'[.]git$', '', path)}"
+    path = azure_path(host, path) or f"{host}/{path}"
+    return re.sub(r"[.]git$", "", path)
+
+
+def azure_path(host, path):
+    """Return dev.azure.com/organization/... for any Azure DevOps address, or None."""
+    parts = [part for part in path.split("/") if part]
+    if host in ("ssh.dev.azure.com", "vs-ssh.visualstudio.com"):
+        parts = parts[1:]  # The path starts with a version, such as v3.
+    elif host.endswith(".visualstudio.com"):
+        parts.insert(0, host.split(".")[0])
+    elif host != "dev.azure.com":
+        return None
+    return "/".join(["dev.azure.com", *parts])
+
+
+def option(words, *names):
+    """Return the last value given to an option, "" if it has none, None if absent."""
+    found = None
+    for word, after in zip(words, words[1:] + [""]):
+        name, _, value = word.partition("=")
+        if name in names:
+            found = value or ("" if after.startswith("-") else after)
+    return found
+
+
+def azure_org(words, before, cwd):
+    """Return the organization an `az` command posts to, or None if it's unclear."""
+    url = option(words, "--org", "--organization")
+    if url is not None:
+        urls = [url]
+    else:
+        # Without --org, `az` reads the remotes unless --detect turns that off.
+        where = workdir(before, cwd)
+        if not where or (option(words, "--detect") or "true").lower() in FALSE:
+            return None
+        remotes = run(["git", "remote", "-v"], where).splitlines()
+        urls = [line.split()[1] for line in remotes if line.endswith("(push)")]
+    # An address can be only a host, so add a path for push_slug to read.
+    slugs = [push_slug(url + "/_git") or "" for url in urls]
+    orgs = {
+        "/".join(slug.split("/")[:2]).lower()
+        for slug in slugs
+        if slug.startswith("dev.azure.com/")
+    }
+    org = orgs.pop() if len(orgs) == 1 else None
+    return None if org and "$" in org else org
+
+
+def completes(words):
+    """Return True if `az repos pr` options merge the pull request, now or later."""
+    status = option(words, "--status")
+    auto = option(words, "--auto-complete")
+    # Without a value, --auto-complete means true.
+    return (status is not None and status.lower() not in ("active", "abandoned")) or (
+        auto is not None and auto.lower() not in FALSE
+    )
 
 
 def node_repos(ids, cwd):
@@ -307,6 +395,20 @@ def check(command, cwd):
             if not owned(slug, where or cwd):
                 return f"{what} posts to {slug or 'a repository'} you don't own (or a fork)."
 
+    for match in AZ.finditer(command):
+        group, verb = (" ".join(part.split()) for part in match.groups())
+        before = command[: match.start()]
+        words = split(expand(segment(command[match.end() :]), before))
+        if verb not in AZ_WRITES[group] or {"--help", "-h"} & set(words):
+            continue
+        org = azure_org(words, before, cwd)
+        if not org:
+            return f"az {group} posts to an organization that can't be determined."
+        if not owned(org, cwd):
+            return f"az {group} posts to {org}, which isn't on your list."
+        if group == "repos pr" and completes(words):
+            return "This completes the pull request, now or once its checks pass."
+
     for match in PUSH.finditer(command):
         before = command[: match.start()]
         args = expand(segment(command[match.end() :]), before)
@@ -346,13 +448,35 @@ def check(command, cwd):
             slug = push_slug(url)
             if slug and not owned(slug, where):
                 return f"git push goes to {slug}, which you don't own (or is a fork)."
+    for pattern in ASK_ALSO:
+        if re.search(pattern, command):
+            return "Your local settings ask about this command."
+    return None
+
+
+def read_local(path):
+    """Add one machine's owners and patterns. Return a reason to ask if it can't."""
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as file:
+            local = json.load(file)
+        owners, patterns = local.get("owners", []), local.get("ask", [])
+        if not isinstance(owners, list) or not isinstance(patterns, list):
+            raise TypeError("owners and ask must be lists")
+        OWNERS.update(owner.lower().strip("/") for owner in owners)
+        ASK_ALSO.extend(re.compile(pattern, re.DOTALL) for pattern in patterns)
+    except (OSError, ValueError, TypeError, AttributeError, re.error) as error:
+        return f"Fix {path}, which the review hook couldn't read ({error})."
     return None
 
 
 def main():
     try:
         event = json.load(sys.stdin)
-        reason = check(event["tool_input"]["command"], event.get("cwd") or os.getcwd())
+        reason = read_local(LOCAL) or check(
+            event["tool_input"]["command"], event.get("cwd") or os.getcwd()
+        )
     except Exception as error:  # noqa: BLE001 - asking is safer than letting a post through.
         reason = (
             f"The review hook couldn't check this command ({type(error).__name__})."
