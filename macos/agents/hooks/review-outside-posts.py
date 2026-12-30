@@ -4,7 +4,7 @@ Covers Bash commands that write to GitHub through `gh` or to Azure DevOps throug
 `az`, and `git push` to any server. Reads never prompt. If the owner can't be
 determined, it asks. Completing an Azure DevOps pull request always asks.
 It is a safety net for mistakes, not a security boundary: it can't see inside
-scripts, and it doesn't cover other tools.
+scripts, it doesn't cover other tools, and it misses a subcommand in quotes.
 """
 
 import json
@@ -215,19 +215,25 @@ def node_repos(ids, cwd):
 
 
 def segment(text):
-    """Return text up to the first separator that isn't quoted."""
-    quote, i = "", 0
+    """Return text up to the first separator or comment that isn't quoted."""
+    quote, blank, i = "", False, 0
     while i < len(text):
         c = text[i]
         if c == "\\" and quote != "'":
+            blank = False
             i += 2
             continue
         if quote:
             quote = "" if c == quote else quote
         elif c in "'\"":
             quote = c
-        elif c in ";|\n)" or (c == "&" and text[i - 1 : i] != ">"):
+        elif (
+            c in ";|\n)"
+            or (c == "&" and text[i - 1 : i] != ">")
+            or (c == "#" and blank)
+        ):
             return text[:i]
+        blank = c in " \t" and not quote
         i += 1
     return text
 

@@ -69,6 +69,9 @@ ASK = [
     "gh api graphql -f query='mutation{{x}}' -f id=\"$ID\"",
     "gh api graphql -f query='mutation{{x}}' -f id=PRRT_theirs12345",
     "gh api graphql -f query='mutation{{x}}' -f a=PRRT_mine1234567 -f b=PRRT_theirs12345",
+    # A comment isn't part of the command.
+    "git push https://github.com/r-lib/httr2.git main # --dry-run",
+    "gh pr create -R r-lib/httr2 --fill # --help",
     # Commands split over lines.
     "gh pr \\\n  create -R r-lib/httr2 --fill",
     "gh \\\n  pr create -R r-lib/httr2 --fill",
@@ -167,6 +170,8 @@ AZURE_ASK = [
     "cd {azure} && az repos pr create --title x --auto-complete",
     "cd {azure} && az repos pr \\\n  update --id 4 --status completed",
     "az \\\n  repos pr create --org https://dev.azure.com/other-org --title x",
+    "cd {azure} && az repos pr update --id 4 --status completed # --status active",
+    "az repos pr create --org https://dev.azure.com/other-org # --org https://dev.azure.com/my-org",
     # `az` accepts shortened options.
     "cd {azure} && az repos pr create --orga https://dev.azure.com/other-org --title x",
     "cd {azure} && az repos pr update --id 4 --stat completed",
@@ -182,6 +187,7 @@ AZURE_ALLOW = [
     "git push https://dev.azure.com/My-Org/App/_git/app main",
     "cd {azure} && az repos pr create --title x --draft",
     "cd {azure_second} && az repos pr create --title x",
+    "cd {azure} && az repos pr update --id 4 --title 'Fix # 4' --status active",
     "cd {azure} && az repos pr \\\n  create --title x \\\n  --draft",
     "cd {azure} && az repos pr create --title 'Move --org https://dev.azure.com/other-org'",
     "az repos pr create --org https://dev.azure.com/my-org/ --title x",
