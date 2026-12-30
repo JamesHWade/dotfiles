@@ -9,13 +9,14 @@ Find a small number of consequential, demonstrable improvements. A passing lint 
 
 ## Scope and evidence
 
-1. Establish repository, exact HEAD and comparison ref (if relevant), dirty or untracked scope, language/runtime versions, lockfiles, public interfaces, and existing CI/test scripts. Read project instructions first. For a stack, record the actual comparison base and top; distinguish existing debt from a new regression. Do not switch or reset someone's working tree.
-2. Choose a mode:
+1. Read project instructions. Record the repository, HEAD, local changes, comparison base, runtime versions, lockfiles, public interfaces and test commands. For a stack, identify the actual base and top. Leave the working tree in place.
+2. Honor a requested revision or offline scope. Otherwise check the current upstream revision for each repository. Use a read-only host lookup or `git ls-remote --symref <remote> HEAD` against the canonical remote. For a branch or PR, check its actual head and base. If the checkout differs, inspect the relevant upstream files or diff before calling a finding current. When access is unavailable, continue locally and label the revision and limitation.
+3. Choose a mode.
    - **Quick** (initial target: 2 minutes): changed behavior, configured fast gates, focused regression tests; surface the most important evidence.
    - **Periodic** (initial target: 15 minutes): inspect a risk-ranked slice of modules, existing CI, test quality and architecture. Compare with the previous audit. Rotate through neglected areas rather than repeatedly scanning the same files.
    - **Deep**: for explicitly requested review, examine history, representative public contracts, and selective mutation or fault injection. Agree a budget for expensive work.
-3. Use [language checks](references/languages.md) to select native commands. Run only the checks appropriate for the scope and available dependencies. Use a disposable checkout or scratch output when commands build, cache, write fixtures, or mutate data. No network, installs, live provider calls, production services, unapproved data transfers, or repository mutations by default. Never execute unknown scripts merely because a manifest names them; inspect their behavior and run the safe, authorized subset.
-4. Read or invoke the current installed versions of relevant specialist skills: `r-package-development` and `r-testthat` for R, and `codebase-design` for architecture. Resolve by name through the agent's skill discovery (or inspect the installed SKILL.md). Respect project-local precedence. Missing skills are optional: use the primary references, state the gap, and continue without installing.
+4. Use [language checks](references/languages.md) to select native commands. Inspect scripts before running them. Routine read-only checks of upstream code, CI, issues and PRs need no separate approval. Keep tests offline by default. Use available dependencies and scratch space for generated files. Leave installs, live provider calls, production access, uploads and repository changes to explicit requests.
+5. Use the installed `r-package-development` and `r-testthat` skills for R and `codebase-design` for architecture when relevant. Respect project-local precedence. If a skill is missing, use the primary references and continue without installing it.
 
 ## What to examine
 

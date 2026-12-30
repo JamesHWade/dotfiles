@@ -5,7 +5,9 @@ description: Draft, edit, or review human-facing prose that is clear, specific, 
 
 # Clear writing
 
-Write so the intended reader understands the point, knows why it matters, and can act or think about it without unnecessary effort. Combine reader-centered content design with a human editorial pass. Plain language is compatible with rigorous science.
+For routine prose such as a status update, short reply or small wording change, make one quick pass. Lead with the point, cut filler, preserve the writer's voice and check the facts and next step. Skip `humanizer` unless requested.
+
+For substantial work such as an article, report, documentation page or important announcement, follow the steps below. Use judgment about the audience and stakes, even for a short piece.
 
 ## Compose
 
@@ -19,7 +21,7 @@ Write so the intended reader understands the point, knows why it matters, and ca
 
 Read the existing text and any authentic style samples first. Protect quotations, names, claims, citations, technical notation, meaning, conclusions, uncertainty, commitments and exact commands or identifiers. Use style samples for voice, not as sources for facts. If a claim looks wrong, flag it separately when reviewing; do not silently alter it during a style edit.
 
-Use the currently installed `humanizer` skill for a final editorial pass. Resolve its SKILL.md through agent discovery or the installed canonical directory, not a copied prompt. If absent, use the principles below and say so only if material. Its upstream source is [blader/humanizer](https://github.com/blader/humanizer); never install or update it implicitly during a writing task.
+For substantial writing or an explicit request to humanize text, use the installed `humanizer` skill for the final editorial pass. Resolve it through skill discovery or its installed directory. If absent, use the principles below and mention the gap only if it matters. Leave installation and updates to a separate request.
 
 Look for formulaic openers and closers, inflated significance, empty abstractions, repetitive contrasts, forced lists, vague attributions, unnecessary hedging, overwrought punctuation, repeated sentence patterns and summaries of what the reader just read. Fix what genuinely makes the text worse. Do not maintain a banned-word list, enforce a mechanical sentence limit or chase an AI detector score. Do not add artificial quirks, fake mistakes, or an invented personal voice. Good existing prose can stay unchanged.
 
