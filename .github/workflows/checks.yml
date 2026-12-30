@@ -37,6 +37,8 @@ jobs:
         run: /usr/bin/python3 -m unittest discover -s macos/agents/statusline
       - name: Question page tests
         run: /usr/bin/python3 -m unittest discover -s macos/agents/skills/ask-me/scripts
+      - name: PR readiness tests
+        run: /usr/bin/python3 -m unittest discover -s macos/agents/skills/land/scripts
       - name: Skill trigger tests
         run: /usr/bin/python3 -m unittest discover -s macos/agents/skill-triggers
       - name: Agent board client tests

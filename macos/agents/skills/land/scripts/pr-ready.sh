@@ -15,12 +15,13 @@ if [ ${#prs[@]} -eq 0 ]; then
   while IFS= read -r n; do prs+=("$n"); done <<<"$found"
 fi
 
+# Only checks use pageInfo so gh follows that cursor. Count review threads separately.
 # shellcheck disable=SC2016  # GraphQL variables, not shell ones
-query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){
+query='query($owner:String!,$name:String!,$pr:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$pr){
   title state isDraft mergeable reviewDecision headRefOid
-  commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100){pageInfo{hasNextPage} nodes{__typename
+  commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{__typename
     ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}
-  reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved path line comments(first:1){nodes{author{login} bodyText}}}}
+  reviewThreads(first:100){totalCount nodes{isResolved path line comments(first:1){nodes{author{login} bodyText}}}}
   reviews(last:100){totalCount nodes{author{login} state bodyText}}
   comments(last:100){totalCount nodes{author{login} bodyText}}
 }}}'
@@ -28,8 +29,15 @@ query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name
 # shellcheck disable=SC2016
 report='def short: gsub("\\s+";" ") | .[0:140];
   def full: gsub("\\s+";" ");
-  .data.repository.pullRequest as $p
-  | $p.commits.nodes[0].commit.statusCheckRollup as $ci
+  map(.data.repository.pullRequest)
+  | .[-1] as $p
+  | if any(.[]; .headRefOid == null or .headRefOid != $p.headRefOid)
+    then error("PR head changed or missing during pagination; check again") else . end
+  | map(.commits.nodes[0].commit.statusCheckRollup) as $pages
+  | $pages[-1] as $ci
+  | if $ci != null and ($ci.contexts.pageInfo.hasNextPage != false or
+        any($pages[]; (.contexts.nodes | type) != "array"))
+    then error("incomplete CI results; check again") else . end
   | [ (if $p.state != "OPEN" then "PR is \($p.state|ascii_downcase)" else empty end),
       (if $p.isDraft then "PR is a draft" else empty end),
       (if $p.state != "OPEN" then empty elif $p.mergeable == "CONFLICTING" then "has merge conflicts"
@@ -38,12 +46,12 @@ report='def short: gsub("\\s+";" ") | .[0:140];
        elif $p.reviewDecision == "REVIEW_REQUIRED" then "a required review is missing" else empty end),
       (if $ci == null then "no CI checks found"
        elif $ci.state != "SUCCESS" then "CI is \($ci.state|ascii_downcase)" else empty end),
-      ($ci.contexts.nodes[]? | if .__typename == "CheckRun"
+      ($pages[].contexts.nodes[]? | if .__typename == "CheckRun"
          then select(.status != "COMPLETED" or (.conclusion | IN("SUCCESS","NEUTRAL","SKIPPED") | not)) | "check: \(.name) (\(.conclusion // .status | ascii_downcase))"
          else select(.state != "SUCCESS") | "check: \(.context) (\(.state|ascii_downcase))" end),
       ($p.reviewThreads.nodes[] | select(.isResolved | not)
          | "open thread: \(.path):\(.line // "outdated") \(.comments.nodes[0].author.login // "unknown"): \(.comments.nodes[0].bodyText // "" | short)"),
-      (if $p.reviewThreads.pageInfo.hasNextPage then "over 100 review threads; check the rest by hand" else empty end)
+      (if $p.reviewThreads.totalCount > ($p.reviewThreads.nodes | length) then "over 100 review threads; check the rest by hand" else empty end)
     ] as $problems
   | [ ($p.reviews.nodes[] | select(.bodyText != "") | "\(.state|ascii_downcase|gsub("_";" ")) review by \(.author.login // "unknown"): \(.bodyText|full)"),
       ($p.comments.nodes[] | "comment by \(.author.login // "unknown"): \(.bodyText|full)"),
@@ -55,8 +63,8 @@ report='def short: gsub("\\s+";" ") | .[0:140];
 status=0
 for pr in "${prs[@]}"; do
   [[ $pr =~ ^[0-9]+$ ]] || die "not a PR number: $pr"
-  data=$(gh api graphql -f query="$query" -f owner="${repo%/*}" -f name="${repo#*/}" -F pr="$pr") || die "could not read PR #$pr"
-  out=$(jq -c "$report" <<<"$data") || die "could not interpret PR #$pr"
+  data=$(gh api graphql --paginate --slurp -f query="$query" -f owner="${repo%/*}" -f name="${repo#*/}" -F pr="$pr") || die "could not read PR #$pr"
+  out=$(jq -ce "$report" <<<"$data") || die "could not interpret PR #$pr"
   if [ "$(jq -r .ready <<<"$out")" = true ]; then label=READY; else label="NOT READY"; status=1; fi
   echo "$label  #$pr $(jq -r .text <<<"$out")"
 done
