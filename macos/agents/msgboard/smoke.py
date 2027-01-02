@@ -65,17 +65,15 @@ def collaboration(root, url):
                 b,
             )
 
-        private = create("units", "a", "b", "--dedicated", "--allow-help")
+        private = create("units", "a", "b", "--dedicated")
         assert create("open", "c", "d")["channel"] == "general"
         assert create("other", "e", "f")["channel"] == "general"
         assert create("named", "g", "h", "--channel", "random")["channel"] == "random"
         assert run("group", "show", "units") == private
         refused("read", private["members"]["parser"]["handle"])
         refused("read", "here")
-        run("group", "grant", "units", "parser", "first")
         with patch.dict(os.environ, T3CODE_THREAD_ID="a"):
             refused("new", "wrong-guest")
-            refused("group", "grant", "units", "parser", "other-turn")
             refused("post", "here", "wrong channel", "--channel", "absent")
             channels = run("channels", "here")["channels"]
             assert channels[private["channel"]] == "private"
@@ -84,22 +82,20 @@ def collaboration(root, url):
             run("post", "here", "synthetic common note", "--channel", "general")
             assert not run("read", "here")["messages"]
             assert run("context")["channel"] == private["channel"]
-            question = ["ask", "viewer", "synthetic question", "--key", "once"]
+            question = ["ask", "viewer", "synthetic question"]
             first = run(*question)
             assert first["t3_thread_send"]["threadId"] == "b"
-            assert run(*question)["duplicate"]
+            # A retry adds no post and returns the same send.
+            assert run(*question) == first
         with patch.dict(os.environ, T3CODE_THREAD_ID="b"):
-            refused("ask", "parser", "chained wake", "--key", "chain")
             result = run("read", "here")
             assert [m["id"] for m in result["messages"]] == [first["message_id"]]
-            reply = run(
-                "post",
-                "here",
-                "@parser synthetic answer",
-                "--reply",
-                str(first["message_id"]),
-            )
-            assert "t3_thread_send" not in reply
+            reply = ["--reply", str(first["message_id"])]
+            answer = run("ask", "parser", "synthetic answer", *reply)
+            assert answer["t3_thread_send"]["threadId"] == "a"
+            assert "t3_thread_send" not in run("post", "here", "quiet note", *reply)
+            replies = run("read", "here")["messages"][1:]
+            assert [m["reply_to"] for m in replies] == [first["message_id"]] * 2
         with patch.dict(os.environ, T3CODE_THREAD_ID="c"):
             assert private["channel"] not in run("channels", "here")["channels"]
             refused("read", "here", "--channel", private["channel"])
@@ -186,7 +182,7 @@ def smoke():
                 )
                 collaboration(root, url)
                 print(
-                    "PASS: shared public channels, dedicated channel, resume, targeted help, duplicate suppression"
+                    "PASS: shared public channels, dedicated channel, resume, wakes in both directions, safe retries"
                 )
                 print(
                     "PASS: readiness, distinct guests, read, search, post, idempotency, reply, cursor, metadata, token modes"
