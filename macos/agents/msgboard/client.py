@@ -153,14 +153,17 @@ def exchange(a, guest, context, details, db, member):
     if not body.strip():
         raise ValueError("Empty messages are not allowed")
     if a.operation == "ask":
-        key = groups.label(a.key)
+        key = groups.request_key(a.peer, a)
         target = groups.target(db, member, a.peer, context["url"])
         result = guest.post(
-            cid, f"[{member['name']}] @{a.peer} {body}", request_id=f"help-{key}"
+            cid,
+            f"[{member['name']}] @{a.peer} {body}",
+            reply_to=a.reply,
+            request_id=f"help-{key}",
         )
         msg = result.get("message", result)
-        details["message_id"] = msg["id"]
-        return {"message_id": msg["id"], **groups.notice(db, member, target, key, msg)}
+        details.update(reply_to=a.reply, message_id=msg["id"])
+        return {"message_id": msg["id"], **groups.notice(member, target, msg)}
 
     result = guest.post(cid, body, reply_to=a.reply, request_id=a.key)
     details.update(reply_to=a.reply, message_id=result.get("message", result).get("id"))

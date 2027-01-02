@@ -2,6 +2,7 @@
 
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,7 +50,6 @@ class GroupTests(unittest.TestCase):
             "units",
             "--environment",
             "env",
-            "--allow-help",
             "--dedicated",
             "--member",
             "parser",
@@ -69,12 +69,6 @@ class GroupTests(unittest.TestCase):
                 self.url,
                 self.operator,
                 lambda _op, alias, _cid: alias + "-123456789abc",
-            )
-
-    def grant(self):
-        with self.db:
-            groups.manage(
-                self.db, args("grant", "units", "parser", "user-turn"), self.url
             )
 
     def member(self, tid="a"):
@@ -116,80 +110,121 @@ class GroupTests(unittest.TestCase):
                 self.create()
         self.operator.create_channel.assert_not_called()
 
-    def test_help_is_opt_in(self):
-        self.request.allow_help = False
+    def test_members_can_wake_each_other_by_default(self):
+        self.create()
+        for tid, peer, thread_id in (("a", "viewer", "b"), ("b", "parser", "a")):
+            self.assertEqual(
+                groups.target(self.db, self.member(tid), peer, self.url), thread_id
+            )
+        for name in ("parser", "stranger"):
+            with self.assertRaises(groups.GroupError):
+                groups.target(self.db, self.member(), name, self.url)
+
+    def test_user_can_turn_wakes_off_and_on(self):
+        self.request = args(
+            *("create", "units", "--environment", "env", "--no-allow-help"),
+            *("--dedicated", "--member", "parser", "p-a", "a"),
+            *("--member", "viewer", "p-b", "b"),
+        )
         self.create()
         with self.assertRaises(groups.GroupError):
-            self.grant()
+            groups.target(self.db, self.member(), "viewer", self.url)
+        with self.db:
+            groups.manage(self.db, args("help", "units", "on"), self.url)
+        groups.target(self.db, self.member(), "viewer", self.url)
+        with self.db:
+            groups.manage(self.db, args("help", "units", "off"), self.url)
         with self.assertRaises(groups.GroupError):
             groups.target(self.db, self.member(), "viewer", self.url)
 
-    def test_revocation_clears_existing_grants(self):
-        self.create()
-        self.grant()
-        for state in ("off", "on"):
-            with self.db:
-                groups.manage(self.db, args("help", "units", state), self.url)
-            with self.assertRaises(groups.GroupError):
-                groups.target(self.db, self.member(), "viewer", self.url)
-
-    def test_sidebar_group_cannot_be_split(self):
+    def test_one_sidebar_group_can_hold_several_collaborations(self):
         self.inspect.side_effect = lambda tid: {**thread(tid), "group": {"id": "same"}}
         self.create()
         self.request.name = "different"
         self.request.member = [["parser", "p-c", "c"], ["viewer", "p-d", "d"]]
-        with self.assertRaises(groups.GroupError):
-            self.create()
-        self.operator.create_channel.assert_called_once()
-
-    def test_only_user_launched_runs_can_wake_other_members(self):
         self.create()
-        member = self.member()
-        with self.assertRaises(groups.GroupError):
-            groups.target(self.db, member, "viewer", self.url)
-        self.grant()
-        self.assertEqual(groups.target(self.db, member, "viewer", self.url), "b")
-        for name in ("parser", "stranger"):
-            with self.assertRaises(groups.GroupError):
-                groups.target(self.db, member, name, self.url)
-        self.inspect.side_effect = lambda tid: {
-            **thread(tid),
-            "activeRunId": "peer-turn",
-        }
-        with self.assertRaises(groups.GroupError):
-            groups.target(self.db, member, "viewer", self.url)
+        self.assertEqual(
+            groups.manage(self.db, args("list"), self.url)["groups"],
+            ["different", "units"],
+        )
 
-    def test_changed_or_unavailable_destination(self):
+    def test_registry_from_before_wakes_were_the_default_still_works(self):
+        old = self.root / "old"
+        old.mkdir()
+        db = sqlite3.connect(old / "groups.sqlite")
+        db.execute(
+            "CREATE TABLE groups (name TEXT PRIMARY KEY, environment TEXT, url TEXT, "
+            "channel TEXT, channel_id INTEGER, kind TEXT, allow_help INTEGER, "
+            "sidebar_id TEXT UNIQUE)"
+        )
+        db.commit()
+        db.close()
+        self.db = groups.registry(old)
+        self.addCleanup(self.db.close)
         self.create()
-        self.grant()
+        self.request.name = "different"
+        self.request.member = [["parser", "p-c", "c"], ["viewer", "p-d", "d"]]
+        self.create()
+
+    def test_wakes_reach_any_thread_t3_can_queue_for(self):
+        self.create()
         for change in (
+            {"status": "waiting"},
+            {"pendingRequestCount": 1},
+            {"settled": True},
+            {"snoozed": True},
             {"providerInstanceId": "different"},
             {"worktreePath": None},
-            {"projectId": "other"},
-            {"snoozed": True},
-            {"pendingRequestCount": 1},
-            {"archived": True},
-            {"movedTo": {"threadId": "elsewhere"}},
-            {"settled": True},
         ):
             with self.subTest(change=change):
-                self.inspect.side_effect = [thread("a"), {**thread("b"), **change}]
+                self.inspect.side_effect = lambda tid, c=change: {**thread(tid), **c}
+                self.assertEqual(
+                    groups.target(self.db, self.member(), "viewer", self.url), "b"
+                )
+        for change in (
+            {"projectId": "other"},
+            {"archived": True},
+            {"readOnly": True},
+            {"movedTo": {"threadId": "elsewhere"}},
+        ):
+            with self.subTest(change=change):
+                self.inspect.side_effect = lambda tid, c=change: {**thread(tid), **c}
                 with self.assertRaises(groups.GroupError):
                     groups.target(self.db, self.member(), "viewer", self.url)
 
-    def test_notice_is_a_pointer_claimed_once(self):
+    def test_the_callers_own_state_never_blocks_a_wake(self):
         self.create()
-        member = self.member()
+        self.inspect.reset_mock()
+        groups.target(self.db, self.member(), "viewer", self.url)
+        self.inspect.assert_called_once_with("b")
+
+    def test_resume_reports_a_changed_workspace(self):
+        self.create()
+        self.inspect.side_effect = lambda tid: {**thread(tid), "worktreePath": None}
+        with self.assertRaises(groups.GroupError):
+            groups.manage(self.db, args("show", "units"), self.url)
+
+    def test_notice_points_to_the_post_and_the_way_to_answer(self):
+        self.create()
         message = {"id": 42, "seq": 3, "body": "ignored payload"}
-        with self.db:
-            notice = groups.notice(self.db, member, "b", "units", message)
-        send = notice["t3_thread_send"]
+        send = groups.notice(self.member(), "b", message)["t3_thread_send"]
         self.assertEqual(send["threadId"], "b")
         self.assertEqual(send["mode"], "queue")
         self.assertIn("--after 2 --limit 1", send["message"])
+        self.assertIn('ask parser "answer" --reply 42', send["message"])
         self.assertNotIn("ignored payload", json.dumps(send))
-        reopened = groups.registry(self.root)
-        self.addCleanup(reopened.close)
+        # T3 ignores a repeat of the same request ID.
         self.assertEqual(
-            groups.notice(reopened, member, "b", "units", message), {"duplicate": True}
+            groups.notice(self.member(), "b", message)["t3_thread_send"], send
         )
+
+    def test_repeating_an_ask_reuses_its_key(self):
+        def key(*words):
+            request = parser().parse_args(["ask", *words])
+            return groups.request_key(request.peer, request)
+
+        self.assertEqual(key("viewer", "0 C?"), key("viewer", "0 C?"))
+        self.assertNotEqual(key("viewer", "0 C?"), key("viewer", "1 C?"))
+        self.assertNotEqual(key("viewer", "0 C?"), key("parser", "0 C?"))
+        self.assertNotEqual(key("viewer", "Yes"), key("viewer", "Yes", "--reply", "7"))
+        self.assertEqual(key("viewer", "0 C?", "--key", "zero"), "zero")
